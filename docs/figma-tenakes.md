@@ -20,4 +20,4 @@ Integrasi frontend dengan aplikasi utama tim masih dalam pengerjaan.
 
 ## Desain Tenaga Kesehatan
 
-[Dokumentasi desain frontend tenaga kesehatan oleh Aflah](docs/figma-tenakes.md)
+[Dokumentasi desain frontend tenaga kesehatan done by Aflaaaa](docs/figma-tenakes.md)
