@@ -81,6 +81,7 @@ const demoEmails = {
   'u_sarah': 'sarah@demo.id',
   'u_rina': 'rina@demo.id',
   'u_candra': 'candra@demo.id',
+  'u_dewi': 'dewi@demo.id',
   'u_admin': 'admin@demo.id',
 };
 
@@ -137,6 +138,7 @@ class SupabaseBackend {
           experienceYears: r['experience_years'] as int?,
           workplace: r['workplace'] as String?,
           strDocumentPath: r['str_document_path'] as String?,
+          strReviewNote: r['str_review_note'] as String?,
         ),
     ];
   }
@@ -235,7 +237,16 @@ class SupabaseBackend {
     final rows = await client.from('appointments').select();
     return [
       for (final r in rows)
-        Appointment(id: r['id'] as String, childId: r['child_id'] as String, doctorId: r['doctor_id'] as String, date: _ts(r['scheduled_at'])),
+        Appointment(
+          id: r['id'] as String,
+          childId: r['child_id'] as String,
+          doctorId: r['doctor_id'] as String,
+          date: _ts(r['scheduled_at']),
+          kind: VisitKind.values.byName(r['kind'] as String),
+          location: r['location'] as String,
+          note: r['note'] as String,
+          status: VisitStatus.values.byName(r['status'] as String),
+        ),
     ];
   }
 
@@ -315,29 +326,14 @@ class SupabaseBackend {
     return (url: storage.getPublicUrl(path), path: path);
   }
 
-  // ------------------------------------------------------------ Berkas privat (PRD F2, F3)
+  // ------------------------------------------------------------ Berkas privat (PRD F2)
   static const strBucket = 'str-documents';
-  static const photoBucket = 'photos';
 
   /// Unggah dokumen STR ke folder sendiri lalu catat jalurnya di profil.
   Future<String> uploadStrDocument({required Uint8List bytes, required String mime, required String extension}) async {
     final path = '$userId/str-${DateTime.now().millisecondsSinceEpoch}.$extension';
     await client.storage.from(strBucket).uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime));
-    await client.from('profiles').update({'str_document_path': path}).eq('id', userId!);
-    return path;
-  }
-
-  /// Foto makanan/pertumbuhan: `<orang tua>/<anak>/<food|growth>/<id>.<ext>`.
-  Future<String> uploadPhoto({
-    required String childId,
-    required String kind,
-    required String id,
-    required Uint8List bytes,
-    required String mime,
-  }) async {
-    final ext = mime == 'image/png' ? 'png' : (mime == 'image/webp' ? 'webp' : 'jpg');
-    final path = '$userId/$childId/$kind/$id.$ext';
-    await client.storage.from(photoBucket).uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime, upsert: true));
+    await client.from('profiles').update({'str_document_path': path, 'str_review_note': null}).eq('id', userId!);
     return path;
   }
 
@@ -363,7 +359,7 @@ class SupabaseBackend {
       _ids('bookmarks', 'item_id'),
       _ids('reel_likes', 'reel_id'),
     ).wait;
-    final (notes, videos) = await (_notes(threads), _videos(users)).wait;
+    final (notes, videos, recs) = await (_notes(threads), _videos(users), _recommendations()).wait;
     read(usersProvider.notifier).replaceAll(users);
     read(eduVideosProvider.notifier).replaceAll(videos);
     read(childrenProvider.notifier).replaceAll(cm.$1);
@@ -376,6 +372,7 @@ class SupabaseBackend {
     read(badgesProvider.notifier).restore(userId!, badges.$1, badges.$2);
     read(bookmarksProvider.notifier).replaceAll(saved);
     read(likesProvider.notifier).replaceAll(liked);
+    read(recommendationsProvider.notifier).replaceAll(recs);
   }
 
   // ------------------------------------------------------------ Realtime
@@ -404,6 +401,7 @@ class SupabaseBackend {
       'consult_messages': threads,
       'consult_notes': threads,
       'appointments': () async => read(appointmentsProvider.notifier).replaceAll(await _appointments()),
+      'child_recommendations': () async => read(recommendationsProvider.notifier).replaceAll(await _recommendations()),
       'edu_videos': () async => read(eduVideosProvider.notifier).replaceAll(await _videos(read(usersProvider))),
     };
     reloaders['measurements'] = reloaders['children']!;
@@ -502,12 +500,44 @@ class SupabaseBackend {
       'child_id': a.childId,
       'doctor_id': a.doctorId,
       'scheduled_at': a.date.toUtc().toIso8601String(),
+      'kind': a.kind.name,
+      'location': a.location,
+      'note': a.note,
     });
     _notify({'type': 'appointment', 'id': a.id});
   }
 
+  /// Ubah waktu/lokasi/catatan, batalkan, atau selesaikan jadwal (RLS: nakes pembuatnya).
+  Future<void> updateAppointment(Appointment a) => client.from('appointments').update({
+        'scheduled_at': a.date.toUtc().toIso8601String(),
+        'location': a.location,
+        'note': a.note,
+        'status': a.status.name,
+      }).eq('id', a.id);
+
+  Future<List<Recommendation>> _recommendations() async {
+    final rows = await client.from('child_recommendations').select().order('created_at', ascending: true);
+    return [
+      for (final r in rows)
+        Recommendation(
+          id: r['id'] as String,
+          childId: r['child_id'] as String,
+          doctorId: r['doctor_id'] as String,
+          body: r['body'] as String,
+          date: _ts(r['created_at']),
+        ),
+    ];
+  }
+
+  Future<void> insertRecommendation(Recommendation r) =>
+      client.from('child_recommendations').insert({'id': r.id, 'child_id': r.childId, 'doctor_id': r.doctorId, 'body': r.body});
+
+  /// Admin meminta nakes memperbaiki dokumen STR.
+  Future<void> requestStrRevision(String userId, String note) =>
+      client.from('profiles').update({'str_review_note': note}).eq('id', userId);
+
   Future<void> verifyHealthWorker(String userId) async {
-    await client.from('profiles').update({'verified': true}).eq('id', userId);
+    await client.from('profiles').update({'verified': true, 'str_review_note': null}).eq('id', userId);
     _notify({'type': 'verified', 'user_id': userId});
   }
 

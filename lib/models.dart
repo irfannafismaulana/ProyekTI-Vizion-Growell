@@ -26,7 +26,14 @@ class AppUser {
     this.experienceYears,
     this.workplace,
     this.strDocumentPath,
+    this.strReviewNote,
   });
+
+  /// Catatan admin bila dokumen STR perlu diperbaiki (status "Perlu perbaikan").
+  final String? strReviewNote;
+
+  /// Status pengajuan STR nakes: verified / revision / pending.
+  String get strStatus => verified ? 'verified' : (strReviewNote != null ? 'revision' : 'pending');
 
   /// Jalur dokumen STR di bucket privat `str-documents` (PRD F2); null = belum diunggah.
   final String? strDocumentPath;
@@ -49,8 +56,10 @@ class AppUser {
 
   bool get isVerifiedHealth => role == Role.health && verified;
 
-  AppUser copyWith({bool? verified, String? password, String? name, String? strDocumentPath}) => AppUser(
+  AppUser copyWith({bool? verified, String? password, String? name, String? strDocumentPath, String? strReviewNote, bool clearReviewNote = false}) =>
+      AppUser(
         strDocumentPath: strDocumentPath ?? this.strDocumentPath,
+        strReviewNote: clearReviewNote ? null : (strReviewNote ?? this.strReviewNote),
         id: id,
         name: name ?? this.name,
         email: email,
@@ -284,11 +293,67 @@ class ConsultNote {
 }
 
 /// Jadwal kontrol dari tenaga kesehatan; ditampilkan sebagai peringatan di Beranda (ER-1.4).
+/// Jenis jadwal nakes (desain Tenakes): kontrol tatap muka, atau konsultasi video/telepon.
+enum VisitKind { kontrol, video, telepon }
+
+extension VisitKindLabel on VisitKind {
+  String get label => switch (this) {
+        VisitKind.kontrol => 'Kontrol',
+        VisitKind.video => 'Video call',
+        VisitKind.telepon => 'Telepon',
+      };
+  bool get isConsultation => this != VisitKind.kontrol;
+}
+
+enum VisitStatus { terjadwal, selesai, dibatalkan }
+
+extension VisitStatusLabel on VisitStatus {
+  String get label => switch (this) {
+        VisitStatus.terjadwal => 'Terjadwal',
+        VisitStatus.selesai => 'Selesai',
+        VisitStatus.dibatalkan => 'Dibatalkan',
+      };
+}
+
 class Appointment {
-  const Appointment({required this.id, required this.childId, required this.doctorId, required this.date});
+  const Appointment({
+    required this.id,
+    required this.childId,
+    required this.doctorId,
+    required this.date,
+    this.kind = VisitKind.kontrol,
+    this.location = '',
+    this.note = '',
+    this.status = VisitStatus.terjadwal,
+  });
   final String id;
   final String childId;
   final String doctorId;
+  final DateTime date;
+  final VisitKind kind;
+  final String location;
+  final String note;
+  final VisitStatus status;
+
+  Appointment copyWith({DateTime? date, String? location, String? note, VisitStatus? status}) => Appointment(
+        id: id,
+        childId: childId,
+        doctorId: doctorId,
+        date: date ?? this.date,
+        kind: kind,
+        location: location ?? this.location,
+        note: note ?? this.note,
+        status: status ?? this.status,
+      );
+}
+
+/// Rekomendasi gizi dari tenaga kesehatan untuk orang tua (riwayat; terbaru dipakai).
+class Recommendation {
+  const Recommendation({required this.id, required this.childId, required this.doctorId, required this.body, required this.date});
+  final String id;
+  final String childId;
+  final String doctorId;
+  final String body;
   final DateTime date;
 }
 

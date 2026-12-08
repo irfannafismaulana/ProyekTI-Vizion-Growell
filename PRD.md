@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | Dokumen | Product Requirements Document — fitur live GroWell |
-| Versi aplikasi | v0.6 (`growell_app_v0.6/`) |
-| Tanggal | 23 November 2026 |
+| Versi aplikasi | v0.7 (`growell_app_v0.7/`) |
+| Tanggal | 23 November 2026 (diperbarui 9 Desember 2026) |
 | Pemilik | Tim GroWell (Vizion) — backend: Muhammad Farid Irham |
-| Status | Fase 1–4 dikerjakan di v0.6; fase 5–6 direncanakan |
+| Status | Fase 1–4 dikerjakan di v0.6; v0.7: tampilan nakes desain Tenakes (F15) + fitur foto/AI makanan dihapus (F3, F7, F10); fase 5–6 direncanakan |
 
 Dokumen ini mendaftar fitur GroWell yang **masih simulasi / hanya untuk pengujian** di prototype v0.5, lalu menjelaskan apa yang dibutuhkan agar fitur itu benar-benar berjalan (live) untuk pengguna sungguhan: kebutuhan fungsional, desain teknis, kriteria penerimaan, dan apa yang harus disiapkan tim (akun/kunci layanan).
 
@@ -22,17 +22,18 @@ Prototype v0.5 sudah memakai Supabase sungguhan untuk data inti (akun, anak, pen
 |---|---|---|---|---|
 | F1 | Email OTP (lupa password) | Lokal: kode tetap `123456`; cloud: email bawaan Supabase hanya ke anggota tim | SMTP sendiri di Supabase Auth | 1 |
 | F2 | Unggah dokumen STR nakes | Simulasi (`dokumen_STR.pdf (simulasi)`) | Bucket privat `str-documents`, admin membuka dokumen asli | 1 |
-| F3 | Foto makanan & foto anak | Tidak diunggah ke mana pun | Bucket privat `photos`, tersambung ke catatan | 1 |
+| F3 | Foto makanan & foto anak | — | **Dihapus di v0.7** (keputusan tim): gizi & tinggi/berat diinput manual | — |
 | F4 | Akun & data demo | Tombol akun demo, rute `/demo/…`, seed `demo123` | Saklar `GROWELL_DEMO`; build rilis tanpa demo & tanpa seed | 1 |
 | F5 | Kuis multiplayer | Lawan bot, kode ruang demo `GRW24A` | Ruang antar-perangkat via Supabase Realtime, skor dihitung server | 2 |
 | F6 | AI pendamping gizi | Pencocokan kata kunci | LLM via NanoGPT lewat Edge Function | 3 |
-| F7 | Deteksi gizi dari foto makanan | Hasil acak/simulasi | Model vision via NanoGPT → dicocokkan ke tabel pangan | 3 |
+| F7 | Deteksi gizi dari foto makanan | — | **Dihapus di v0.7**: diganti input manual (menu + porsi) | — |
 | F8 | Push notification | Hanya pengingat di dalam aplikasi | Firebase Cloud Messaging (web + Android) | 4 |
 | F9 | Aplikasi Android | Belum pernah di-build | Build APK + uji di perangkat | 4 |
-| F10 | Estimasi tinggi/berat dari foto anak | Proyeksi dari tren | **Tidak dijadikan fitur medis**; foto disimpan sebagai catatan | — |
+| F10 | Estimasi tinggi/berat dari foto anak | — | **Dihapus di v0.7**: hasil timbang/ukur posyandu diinput manual | — |
 | F11 | Panggilan suara/video konsultasi | Tersambung palsu setelah 3 detik | Layanan WebRTC (LiveKit/Agora/Daily) | 5 |
 | F12 | Reels bawaan, suka & komentar | Sampul + progres palsu, angka contoh | Video nakes asli + tabel komentar & hitungan suka | 5 |
 | F13 | Konten (artikel, soal kuis, aturan status) | Draf, belum ditinjau nakes | Ditinjau & disahkan nakes; bank soal ≥ 100 | 6 |
+| F15 | Tampilan & alur tenaga kesehatan (desain "GROWELL DASHBOARD TENAKES") | Dashboard sederhana, tanpa jadwal video/telepon | Port `growell_frontend`: dashboard 4 status, filter posyandu, jadwal video/telepon/kontrol (bentrok 30 menit, ubah/batal/selesai), rekomendasi gizi, antrean, ekspor CSV/PDF, status STR "perlu perbaikan" — **selesai v0.7** | 4 |
 | F14 | Infrastruktur produksi | Supabase gratis (dijeda setelah 7 hari tidak aktif) | Paket Pro / keep-alive, backup, monitoring | 6 |
 
 ---
@@ -64,7 +65,9 @@ Prototype v0.5 sudah memakai Supabase sungguhan untuk data inti (akun, anak, pen
 
 **Kriteria terima.** Nakes A tidak bisa membaca STR nakes B; admin bisa; pengguna anonim tidak bisa.
 
-### F3. Foto makanan & foto anak tersimpan
+### F3. Foto makanan & foto anak tersimpan — DIHAPUS di v0.7
+> Keputusan tim (9 Des 2026): pencatatan lewat foto dihapus; data gizi dan tinggi/berat diinput manual. Bucket `photos` dan kolom `photo_path` dibiarkan (tidak dipakai) agar migrasi lama tetap konsisten.
+
 **Kebutuhan.** Foto yang dipakai untuk mencatat makanan/pertumbuhan tersimpan dan bisa dilihat lagi oleh orang tua dan nakes yang memantau.
 
 **Desain.** Bucket privat `photos`, jalur `<parent_id>/<child_id>/<food|growth>/<id>.<ext>` (maks. 8 MB, JPG/PNG/WEBP). Kolom `food_entries.photo_path` dan `measurements.photo_path`. Kebijakan: orang tua menulis/membaca folder sendiri; nakes terverifikasi & admin membaca.
@@ -121,12 +124,14 @@ Prototype v0.5 sudah memakai Supabase sungguhan untuk data inti (akun, anak, pen
 - Wajib menyarankan ke posyandu/puskesmas/dokter untuk tanda bahaya (demam tinggi, diare berdarah, berat turun, tidak mau makan berhari-hari) dan **tidak** memberi diagnosis/dosis obat.
 - Riwayat percakapan (maks. 10 pesan terakhir) dikirim untuk konteks.
 
-### F7. Deteksi gizi dari foto makanan
+### F7. Deteksi gizi dari foto makanan — DIHAPUS di v0.7
+> Aksi `food_photo` di Edge Function `ai` dihapus; yang tersisa hanya asisten chat (F6).
+
 - Foto (dikompres ≤ 1024 px) dikirim ke model vision bersama daftar ID makanan GroWell.
 - Model mengembalikan JSON `{items:[{food_id, grams, confidence}], note}`; server memvalidasi ID dan membatasi porsi 5–500 g.
 - Orang tua **wajib** memeriksa/mengoreksi hasil sebelum disimpan; foto ikut tersimpan (F3).
 
-### F10. Estimasi tinggi/berat dari foto anak — keputusan
+### F10. Estimasi tinggi/berat dari foto anak — DIHAPUS di v0.7
 Tidak dijadikan fitur ukur: akurasi dari foto biasa tidak memadai untuk keputusan stunting. Foto tetap bisa disimpan sebagai catatan, dan pengukuran harus diinput manual dari hasil timbang/ukur posyandu.
 
 ---
@@ -152,6 +157,22 @@ Tidak dijadikan fitur ukur: akurasi dari foto biasa tidak memadai untuk keputusa
 - Batasan v0.6: unduh CSV/PDF di Android memakai bagikan/clipboard; uji di perangkat fisik.
 
 ---
+
+## 6b. F15 — Tampilan tenaga kesehatan (v0.7)
+
+Sumber: proyek frontend `growell_frontend` (desain Figma "GROWELL DASHBOARD TENAKES", 33 frame) yang memakai data demo lokal. Di v0.7 tampilannya dipindahkan ke aplikasi utama dan disambungkan ke Supabase.
+
+| Bagian | Fungsi | Backend |
+|---|---|---|
+| Navigasi | Dashboard / Konsultasi / Pesan / Menu, warna #155DFC, font Inter | — |
+| Dashboard | Total anak, Indikasi stunting (TB/U < -2 SD), Perlu perhatian, Sesuai acuan, Belum diukur; filter posyandu; prioritas pemantauan | Dihitung dari z-score WHO pengukuran nyata |
+| Data baduta | Cari nama anak/orang tua, filter status, detail anak, grafik WHO, laporan gizi 7 hari vs AKG | RLS: nakes terverifikasi membaca |
+| Rekomendasi gizi | Nakes menulis; riwayat; tampil di beranda orang tua | Tabel `child_recommendations` |
+| Jadwal | Video call / telepon / kontrol; tanggal-jam; tidak boleh lewat; jeda 30 menit; ubah, batal, selesaikan + catatan | Kolom baru `appointments` + trigger `validate_appointment` |
+| Pesan | Daftar percakapan + cari; nakes boleh memulai percakapan dengan orang tua | Kebijakan insert `consult_threads` untuk nakes |
+| Antrean | Panggilan terjadwal terdekat + pesan orang tua yang menunggu jawaban | Data nyata (bukan contoh) |
+| Ekspor | CSV & PDF mengikuti filter posyandu (web: unduh; Android: bagikan) | — |
+| STR | Status menunggu / perlu perbaikan (catatan admin) / terverifikasi; unggah ulang | Kolom `profiles.str_review_note` |
 
 ## 7. Fase berikutnya (belum dikerjakan)
 

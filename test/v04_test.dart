@@ -124,11 +124,13 @@ void main() {
       expect(c.read(eduVideosProvider).map((v) => v.title), ['Video pertama']);
     });
 
-    testWidgets('nakes punya tab Video dengan tombol unggah', (tester) async {
+    testWidgets('nakes membuka Video Edukasi dari Menu dan menekan unggah', (tester) async {
       await pumpApp(tester, loginAs: 'u_sarah');
-      await tester.tap(find.text('Video'));
+      await tester.tap(find.text('Menu'));
       await tester.pumpAndSettle();
-      expect(find.text('Video Edukasi'), findsOneWidget);
+      await tester.tap(find.text('Video Edukasi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Video Edukasi'), findsWidgets);
       expect(find.text('Belum ada video. Unggah video edukasi pertama Anda.'), findsOneWidget);
       await tester.tap(find.text('Unggah Video'));
       await tester.pumpAndSettle();

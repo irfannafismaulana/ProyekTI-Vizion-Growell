@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:growell/app.dart';
 import 'package:growell/core/quiz_rules.dart';
 import 'package:growell/models.dart';
@@ -34,7 +35,8 @@ void main() {
     await tester.ensureVisible(find.text('Nakes belum terverifikasi'));
     await tester.tap(find.text('Nakes belum terverifikasi'));
     await tester.pumpAndSettle();
-    expect(find.text('Menunggu verifikasi STR'), findsOneWidget);
+    expect(find.text('Menunggu verifikasi'), findsWidgets);
+    expect(find.text('Dokumen STR belum diunggah'), findsOneWidget);
   });
 
   testWidgets('TC-04 (simulasi lokal): satu permainan kuis penuh', (tester) async {
@@ -136,14 +138,16 @@ void main() {
     expect(find.text('Simpan Anak'), findsOneWidget);
   });
 
-  testWidgets('Lembar Catat hanya berisi input manual (fitur foto dihapus)', (tester) async {
-    await pumpApp(tester, loginAs: 'u_rani');
+  testWidgets('v0.7: lembar + hanya input manual (foto/AI dihapus)', (tester) async {
+    final c = await pumpApp(tester, loginAs: 'u_rani');
     await tester.tap(find.byTooltip('Catat manual'));
     await tester.pumpAndSettle();
     expect(find.text('Catat untuk Abiyu'), findsOneWidget);
-    expect(find.text('Tinggi & Berat Badan'), findsOneWidget);
     expect(find.text('Makanan Anak'), findsOneWidget);
-    expect(find.text('Foto makanan'), findsNothing);
-    expect(find.text('Foto anak'), findsNothing);
+    expect(find.text('Tinggi & Berat Badan'), findsOneWidget);
+    expect(find.textContaining('Foto'), findsNothing);
+    expect(find.textContaining('simulasi AI'), findsNothing);
+    // Rute foto makanan lama sudah tidak ada.
+    expect(c.read(routerProvider).configuration.routes.whereType<GoRoute>().any((r) => r.path == '/child/:id/food'), isFalse);
   });
 }

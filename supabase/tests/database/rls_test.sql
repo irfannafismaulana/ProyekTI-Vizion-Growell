@@ -2,7 +2,7 @@
 -- Memastikan aturan SRS ditegakkan di server, bukan hanya di aplikasi.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(58);
 
 -- id akun demo (lihat supabase/seed.sql)
 \set rani   '''10000000-0000-4000-8000-000000000001'''
@@ -127,6 +127,45 @@ select set_config('request.jwt.claims', json_build_object('sub', :dina, 'role', 
 select is((select count(*)::int from public.push_tokens), 0, 'token push pengguna lain tidak terlihat');
 select throws_ok($$ select public.ai_take_quota('10000000-0000-4000-8000-000000000004', 'chat', 99) $$,
                  '42501', null, 'kuota AI hanya bisa diubah server');
+
+-- ------------------------------------------------------------ Fitur nakes v0.7 (desain Tenakes)
+select set_config('request.jwt.claims', json_build_object('sub', :sarah, 'role', 'authenticated')::text, true);
+select lives_ok($$ insert into public.appointments (id, child_id, doctor_id, scheduled_at, kind, location)
+                   values ('ap_uji', 'c_alya', '10000000-0000-4000-8000-000000000014', date_trunc('hour', now()) + interval '3 days 1 hour', 'video', 'Konsultasi daring') $$,
+                'nakes menjadwalkan konsultasi video');
+select throws_ok($$ insert into public.appointments (id, child_id, doctor_id, scheduled_at, kind)
+                    values ('ap_bentrok', 'c_abiyu', '10000000-0000-4000-8000-000000000014', date_trunc('hour', now()) + interval '3 days 1 hour 15 minutes', 'telepon') $$,
+                 '23514', null, 'jadwal bentrok < 30 menit ditolak');
+select lives_ok($$ insert into public.child_recommendations (child_id, doctor_id, body) values ('c_alya', '10000000-0000-4000-8000-000000000014', 'Tambah sayur hijau.') $$,
+                'nakes menulis rekomendasi gizi');
+
+select set_config('request.jwt.claims', json_build_object('sub', :irfan, 'role', 'authenticated')::text, true);
+update public.appointments set status = 'dibatalkan' where id = 'ap_uji';
+select set_config('request.jwt.claims', json_build_object('sub', :sarah, 'role', 'authenticated')::text, true);
+select is((select status from public.appointments where id = 'ap_uji'), 'terjadwal', 'nakes lain tidak bisa membatalkan jadwal');
+update public.appointments set status = 'dibatalkan' where id = 'ap_uji';
+select is((select status from public.appointments where id = 'ap_uji'), 'dibatalkan', 'pembuat jadwal membatalkan');
+select throws_ok($$ update public.appointments set status = 'selesai' where id = 'ap_uji' $$,
+                 '23514', null, 'jadwal yang dibatalkan tidak bisa diubah lagi');
+
+select set_config('request.jwt.claims', json_build_object('sub', :rani, 'role', 'authenticated')::text, true);
+select is((select count(*)::int from public.child_recommendations where child_id = 'c_abiyu'), 1, 'orang tua melihat rekomendasi anaknya');
+select is((select count(*)::int from public.child_recommendations where child_id = 'c_rafa'), 0, 'orang tua tidak melihat rekomendasi anak lain');
+select throws_ok($$ insert into public.child_recommendations (child_id, doctor_id, body) values ('c_abiyu', '10000000-0000-4000-8000-000000000001', 'x') $$,
+                 '42501', null, 'orang tua tidak bisa menulis rekomendasi');
+
+select set_config('request.jwt.claims', json_build_object('sub', '10000000-0000-4000-8000-000000000017', 'role', 'authenticated')::text, true);
+select throws_ok($$ update public.profiles set str_review_note = 'sudah oke' where id = '10000000-0000-4000-8000-000000000017' $$,
+                 '42501', null, 'nakes tidak bisa mengisi catatan perbaikan sendiri');
+select lives_ok($$ update public.profiles set str_review_note = null where id = '10000000-0000-4000-8000-000000000017' $$,
+                'nakes mengosongkan catatan perbaikan saat unggah ulang');
+
+select set_config('request.jwt.claims', json_build_object('sub', '10000000-0000-4000-8000-000000000015', 'role', 'authenticated')::text, true);
+select lives_ok($$ insert into public.consult_threads (parent_id, doctor_id) values ('10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000015') $$,
+                'nakes terverifikasi membuka percakapan dengan orang tua');
+select set_config('request.jwt.claims', json_build_object('sub', :dina, 'role', 'authenticated')::text, true);
+select throws_ok($$ insert into public.consult_threads (parent_id, doctor_id) values ('10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000004') $$,
+                 '42501', null, 'remaja tidak bisa membuka percakapan sebagai nakes');
 
 -- ------------------------------------------------------------ Pengguna anonim
 reset role;

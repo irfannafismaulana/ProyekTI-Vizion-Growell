@@ -14,9 +14,8 @@ import 'consult_pages.dart';
 import 'education_pages.dart';
 import 'growth_pages.dart';
 import 'home/parent_home.dart';
-import 'nakes_pages.dart';
+import 'nakes/nakes_home.dart';
 import 'quiz_pages.dart';
-import 'video_pages.dart';
 
 class _Tab {
   const _Tab(this.label, this.icon, this.activeIcon, this.page);
@@ -57,12 +56,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             _Tab('Kuis', Icons.sports_esports_outlined, Icons.sports_esports, QuizHome()),
             _Tab('Profil', Icons.person_outline, Icons.person, ProfilePage()),
           ],
-        Role.health => const [
-            _Tab('Dashboard', Icons.dashboard_outlined, Icons.dashboard, NakesDashboard()),
-            _Tab('Konsultasi', Icons.chat_bubble_outline, Icons.chat_bubble, NakesInbox()),
-            _Tab('Video', Icons.video_library_outlined, Icons.video_library, NakesVideosPage()),
-            _Tab('Profil', Icons.person_outline, Icons.person, ProfilePage()),
-          ],
+        // v0.7: tenaga kesehatan memakai beranda desain Tenakes (NakesHome).
+        Role.health => const [],
         Role.admin => const [
             _Tab('Verifikasi', Icons.verified_user_outlined, Icons.verified_user, AdminPage(embedded: true)),
             _Tab('Profil', Icons.person_outline, Icons.person, ProfilePage()),
@@ -73,6 +68,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
     if (user == null) return const SizedBox.shrink();
+    // Tenaga kesehatan: beranda desain Tenakes (Dashboard / Konsultasi / Pesan / Menu).
+    if (user.role == Role.health) return NakesHome(initialTab: widget.initialTab);
     final isParent = user.role == Role.parent;
     // Orang tua tanpa data anak melihat layar "Selamat Datang" terlebih dahulu.
     if (isParent && ref.watch(activeChildProvider) == null) return const WelcomePage();
