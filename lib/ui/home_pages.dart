@@ -13,6 +13,7 @@ import 'common.dart';
 import 'consult_pages.dart';
 import 'education_pages.dart';
 import 'growth_pages.dart';
+import 'home/parent_home.dart';
 import 'nakes_pages.dart';
 import 'quiz_pages.dart';
 import 'video_pages.dart';
@@ -78,130 +79,134 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
     final tabs = _tabs(user.role);
     final i = _index.clamp(0, tabs.length - 1);
-    Widget item(int k) {
-      final t = tabs[k];
-      final sel = k == i;
-      final c = sel ? brandBlue : const Color(0xFF9CA3AF);
-      return Expanded(
-        child: InkWell(
-          onTap: () => setState(() => _index = k),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(sel ? t.activeIcon : t.icon, color: c, size: 28),
-            const SizedBox(height: 4),
-            Text(t.label, style: TextStyle(color: c, fontSize: 12.5, fontWeight: sel ? FontWeight.w600 : FontWeight.w400)),
-          ]),
-        ),
-      );
-    }
-
     return Scaffold(
-      backgroundColor: pageBg,
+      backgroundColor: GwColors.page,
       body: IndexedStack(index: i, children: [for (final t in tabs) t.page]),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: isParent
-          ? SizedBox(
-              width: 64,
-              height: 64,
-              child: FloatingActionButton(
-                tooltip: 'Catat manual',
-                backgroundColor: brandBlue,
-                foregroundColor: Colors.white,
-                elevation: 6,
-                shape: const CircleBorder(),
-                onPressed: () => showActionSheet(context, ref),
-                child: const Icon(Icons.add, size: 36),
-              ),
-            )
-          : null,
-      bottomNavigationBar: Container(
-        height: 72,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
-        ),
-        child: Row(children: [
-          if (isParent) ...[item(0), item(1), const SizedBox(width: 76), item(2), item(3)] else for (var k = 0; k < tabs.length; k++) item(k),
-        ]),
+      bottomNavigationBar: _BottomNav(
+        tabs: tabs,
+        index: i,
+        onSelect: (k) => setState(() => _index = k),
+        onRecord: isParent ? () => showActionSheet(context, ref) : null,
       ),
     );
   }
 }
 
-/// Lembar "Catat Manual" dari tombol +: isi makanan anak atau hasil timbang & ukur.
-/// Pencatatan lewat foto (simulasi AI) tetap tersedia di baris bawah.
+/// Navigasi bawah v2: indikator pil di belakang ikon aktif, tombol "Catat"
+/// di tengah khusus orang tua.
+class _BottomNav extends StatelessWidget {
+  const _BottomNav({required this.tabs, required this.index, required this.onSelect, this.onRecord});
+
+  final List<_Tab> tabs;
+  final int index;
+  final ValueChanged<int> onSelect;
+  final VoidCallback? onRecord;
+
+  Widget _item(int k) {
+    final t = tabs[k];
+    final sel = k == index;
+    final c = sel ? GwColors.brand : GwColors.textMuted;
+    return Expanded(
+      child: Semantics(
+        selected: sel,
+        button: true,
+        label: t.label,
+        child: InkWell(
+          onTap: () => onSelect(k),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            AnimatedContainer(
+              duration: GwMotion.fast,
+              width: 56,
+              height: 32,
+              decoration: BoxDecoration(color: sel ? GwColors.brandSoft : GwColors.surface, borderRadius: GwRadius.pill),
+              child: Icon(sel ? t.activeIcon : t.icon, color: c, size: 24),
+            ),
+            const SizedBox(height: GwSpace.s1),
+            ExcludeSemantics(
+              child: Text(t.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: GwText.caption.copyWith(color: c, fontWeight: sel ? FontWeight.w700 : FontWeight.w500)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final record = onRecord;
+    final items = [for (var k = 0; k < tabs.length; k++) _item(k)];
+    if (record != null) {
+      items.insert(
+        items.length ~/ 2,
+        Expanded(
+          child: Tooltip(
+            message: 'Catat manual',
+            child: InkWell(
+              onTap: record,
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(color: GwColors.brand, shape: BoxShape.circle),
+                  child: const Icon(Icons.add_rounded, color: GwColors.onBrand, size: 26),
+                ),
+                const SizedBox(height: 2),
+                Text('Catat', style: GwText.caption.copyWith(color: GwColors.brand, fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+    return DecoratedBox(
+      decoration: const BoxDecoration(color: GwColors.surface, border: Border(top: BorderSide(color: GwColors.border))),
+      child: SafeArea(top: false, child: SizedBox(height: 72, child: Row(children: items))),
+    );
+  }
+}
+
+/// Lembar "Catat" dari tombol tengah: isi makanan anak atau hasil timbang & ukur.
 void showActionSheet(BuildContext context, WidgetRef ref) {
   final child = ref.read(activeChildProvider);
   if (child == null) return;
-  Widget option(BuildContext c, IconData icon, Color fg, Color bg, String title, String sub, VoidCallback onTap) => GwCard(
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(16),
-        onTap: () {
-          Navigator.pop(c);
-          onTap();
-        },
-        child: Row(children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
-            child: Icon(icon, color: fg, size: 28),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: textDark)),
-              const SizedBox(height: 2),
-              Text(sub, style: const TextStyle(color: textGray, fontSize: 14)),
-            ]),
-          ),
-        ]),
+  Widget option(BuildContext c, IconData icon, Color fg, Color bg, String title, String sub, VoidCallback onTap) => Padding(
+        padding: const EdgeInsets.only(bottom: GwSpace.s3),
+        child: LeafCard(
+          small: true,
+          padding: const EdgeInsets.symmetric(horizontal: GwSpace.s4, vertical: GwSpace.s3 + 2),
+          onTap: () {
+            Navigator.pop(c);
+            onTap();
+          },
+          child: Row(children: [
+            IconCircle(icon, background: bg, foreground: fg, bordered: false, size: 44),
+            const SizedBox(width: GwSpace.s3),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: GwText.label.copyWith(color: GwColors.textPrimary)),
+                const SizedBox(height: 2),
+                Text(sub, style: GwText.caption.copyWith(color: GwColors.textMuted)),
+              ]),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: GwColors.textMuted),
+          ]),
+        ),
       );
   showModalBottomSheet<void>(
     context: context,
-    backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    isScrollControlled: true,
     builder: (c) => SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 12, 22, 10),
+        padding: const EdgeInsets.fromLTRB(GwSpace.screen, 0, GwSpace.screen, GwSpace.s3),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Center(
-            child: Container(width: 48, height: 5, decoration: BoxDecoration(color: const Color(0xFFD1D5DB), borderRadius: BorderRadius.circular(3))),
-          ),
-          const SizedBox(height: 22),
-          const Text('Catat Manual', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: textDark)),
-          const SizedBox(height: 4),
-          Text('Isi data ${child.name} secara langsung', style: const TextStyle(color: textGray, fontSize: 14)),
-          const SizedBox(height: 16),
-          option(c, Icons.restaurant_rounded, const Color(0xFFEA580C), const Color(0xFFFFEDD5), 'Makanan Anak',
-              'Pilih menu & porsi yang dimakan ${child.name}', () => context.push('/child/${child.id}/food/manual')),
-          option(c, Icons.straighten_rounded, const Color(0xFF9333EA), const Color(0xFFF3E8FF), 'Tinggi & Berat Badan',
-              'Isi hasil timbang & ukur dari posyandu', () => showMeasurementDialog(context, child)),
+          Text('Catat untuk ${child.name}', style: GwText.titleM.copyWith(color: GwColors.textPrimary)),
           const SizedBox(height: 2),
-          const Text('Atau pakai foto (simulasi AI)', style: TextStyle(color: textGray, fontSize: 13.5)),
-          const SizedBox(height: 8),
-          Row(children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.pop(c);
-                  context.push('/child/${child.id}/food');
-                },
-                icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                label: const Text('Foto makanan', overflow: TextOverflow.ellipsis),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.pop(c);
-                  showChildPhotoDialog(context, child);
-                },
-                icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                label: const Text('Foto anak', overflow: TextOverflow.ellipsis),
-              ),
-            ),
-          ]),
+          Text('Pilih yang ingin dicatat hari ini', style: GwText.bodyM.copyWith(color: GwColors.textMuted)),
+          const SizedBox(height: GwSpace.s4),
+          option(c, Icons.straighten_rounded, GwColors.ukurFg, GwColors.ukurBg, 'Tinggi & Berat Badan',
+              'Hasil timbang & ukur, langsung terbaca di Pita Tumbuh', () => showMeasurementDialog(context, child)),
+          option(c, Icons.restaurant_rounded, GwColors.giziFg, GwColors.giziBg, 'Makanan Anak',
+              'Pilih menu & porsi yang dimakan ${child.name}', () => context.push('/child/${child.id}/food/manual')),
         ]),
       ),
     ),
@@ -214,346 +219,36 @@ class WelcomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFEEF5FF), Colors.white]),
-        ),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.all(16),
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(28, 34, 28, 30),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(28),
-                boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2))],
-              ),
-              child: Column(children: [
-                const AppLogo(height: 135),
-                const SizedBox(height: 18),
-                const Text('Selamat Datang!', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: textDark)),
-                const SizedBox(height: 14),
-                const Text(
-                  'Untuk mulai menggunakan aplikasi, silakan tambahkan data anak Anda terlebih dahulu.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16, color: Color(0xFF4B5563), height: 1.5),
-                ),
-                const SizedBox(height: 28),
-                PrimaryButton('Tambah Data Anak', onPressed: () => context.push('/child/new')),
-              ]),
-            ),
-            const SizedBox(height: 16),
-            TextButton(onPressed: () => ref.read(sessionProvider.notifier).logout(), child: const Text('Keluar')),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------- Beranda orang tua
-class ParentHome extends ConsumerWidget {
-  const ParentHome({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(currentUserProvider)!;
-    final children = ref.watch(childrenProvider).where((c) => c.parentId == user.id).toList();
-    final child = ref.watch(activeChildProvider);
-    if (child == null) return const SizedBox.shrink();
-    final appt = ref.watch(nextAppointmentProvider(child.id));
-    final notifCount = ref.watch(notificationsProvider).length;
-
-    return ListView(padding: EdgeInsets.zero, children: [
-      // Header gradasi biru
-      Container(
-        decoration: const BoxDecoration(gradient: headerGradient, borderRadius: BorderRadius.vertical(bottom: Radius.circular(32))),
-        padding: const EdgeInsets.fromLTRB(22, 24, 20, 28),
-        child: Row(children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-            child: const Icon(Icons.child_care, color: brandBlue, size: 36),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Halo, ${child.name}',
-                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700)),
-              Text(fmtAgeMonths(child.ageDays), style: const TextStyle(color: Colors.white, fontSize: 16)),
-            ]),
-          ),
-          Material(
-            color: Colors.white.withValues(alpha: 0.18),
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => context.push('/notifications'),
-              child: SizedBox(
-                width: 54,
-                height: 54,
-                child: Badge(
-                  isLabelVisible: notifCount > 0,
-                  label: Text('$notifCount'),
-                  alignment: const Alignment(0.6, -0.6),
-                  child: const Center(child: Icon(Icons.notifications_none_rounded, color: Colors.white, size: 30)),
-                ),
-              ),
-            ),
-          ),
-        ]),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SizedBox(
-            height: 42,
-            child: ListView(scrollDirection: Axis.horizontal, children: [
-              for (final c in children) ...[
-                _ChildChip(child: c, selected: c.id == child.id, onTap: () => ref.read(selectedChildProvider.notifier).select(c.id)),
-                const SizedBox(width: 10),
-              ],
-              _Pill(
-                color: brandGreen,
-                onTap: () => context.push('/child/new'),
-                child: const Row(children: [
-                  Icon(Icons.add, color: Colors.white, size: 22),
-                  SizedBox(width: 6),
-                  Text('Tambah Anak', style: TextStyle(color: Colors.white, fontSize: 16)),
+      backgroundColor: GwColors.page,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(GwSpace.screen),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              LeafCard(
+                padding: const EdgeInsets.fromLTRB(GwSpace.s6, GwSpace.s8, GwSpace.s6, GwSpace.s6),
+                child: Column(children: [
+                  const AppLogo(height: 150),
+                  const SizedBox(height: GwSpace.s5),
+                  Text('Selamat Datang!', style: GwText.display.copyWith(color: GwColors.textPrimary)),
+                  const SizedBox(height: GwSpace.s3),
+                  Text(
+                    'Untuk mulai menggunakan aplikasi, silakan tambahkan data anak Anda terlebih dahulu.',
+                    textAlign: TextAlign.center,
+                    style: GwText.bodyL.copyWith(color: GwColors.textSecondary),
+                  ),
+                  const SizedBox(height: GwSpace.s6),
+                  PrimaryButton('Tambah Data Anak', onPressed: () => context.push('/child/new')),
                 ]),
               ),
+              const SizedBox(height: GwSpace.s4),
+              TextButton(onPressed: () => ref.read(sessionProvider.notifier).logout(), child: const Text('Keluar')),
             ]),
           ),
-          if (appt != null) ...[const SizedBox(height: 16), AppointmentBanner(appointment: appt)],
-          const SectionTitle('Status Tumbuh Kembang Anak'),
-          StatusCard(child: child),
-          const SizedBox(height: 10),
-          GrowthSummaryCard(child: child),
-          const SectionTitle('Layanan Kesehatan'),
-          _ServiceTile(Icons.forum_rounded, 'Asisten Ahli Gizi', 'AI pendamping gizi anak (simulasi)', () => context.push('/assistant')),
-          _ServiceTile(Icons.insights_rounded, 'Laporan Gizi Harian', 'Tren kalori, protein, karbo, lemak & serat',
-              () => context.push('/child/${child.id}/nutrition')),
-          _ServiceTile(Icons.restaurant_menu_rounded, 'Rekomendasi Makanan', 'Menu MPASI sesuai usia ${child.name}',
-              () => context.push('/child/${child.id}/recipes')),
-          _ServiceTile(Icons.show_chart_rounded, 'Grafik Pertumbuhan WHO', 'TB/U, BB/U, BB/TB dan z-score',
-              () => context.push('/child/${child.id}')),
-          _ServiceTile(Icons.sports_esports_rounded, 'Kuis Kesehatan', 'Main bareng, kumpulkan poin', () => context.push('/quiz')),
-          _ServiceTile(Icons.menu_book_rounded, 'Artikel Edukasi', 'Bacaan singkat seputar gizi & stunting', () => context.push('/articles')),
-        ]),
-      ),
-    ]);
-  }
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill({required this.child, required this.color, required this.onTap, this.border});
-  final Widget child;
-  final Color color;
-  final VoidCallback onTap;
-  final Color? border;
-  @override
-  Widget build(BuildContext context) => Material(
-        color: color,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: border == null ? BorderSide.none : BorderSide(color: border!, width: 1.5),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Center(child: child)),
-        ),
-      );
-}
-
-class _ChildChip extends StatelessWidget {
-  const _ChildChip({required this.child, required this.selected, required this.onTap});
-  final Child child;
-  final bool selected;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => _Pill(
-        color: selected ? brandBlue : Colors.white,
-        border: selected ? null : brandBlue,
-        onTap: onTap,
-        child: Row(children: [
-          if (selected) ...[const Icon(Icons.check, color: Colors.white, size: 20), const SizedBox(width: 6)],
-          Text(child.name, style: TextStyle(color: selected ? Colors.white : brandBlue, fontSize: 16, fontWeight: FontWeight.w700)),
-        ]),
-      );
-}
-
-/// Banner kuning jadwal kontrol (ER-1.4 pengingat).
-class AppointmentBanner extends ConsumerWidget {
-  const AppointmentBanner({super.key, required this.appointment});
-  final Appointment appointment;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final now = DateTime.now();
-    final days = DateTime(appointment.date.year, appointment.date.month, appointment.date.day)
-        .difference(DateTime(now.year, now.month, now.day))
-        .inDays;
-    final when = days == 0 ? 'hari ini' : days == 1 ? 'besok' : 'dalam $days hari';
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(color: warnBg, borderRadius: BorderRadius.circular(18), border: Border.all(color: warnBorder, width: 1.5)),
-      child: Row(children: [
-        const Icon(Icons.warning_amber_rounded, color: Color(0xFFF59E0B), size: 32),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Text.rich(
-            TextSpan(children: [
-              const TextSpan(text: 'Peringatan: ', style: TextStyle(fontWeight: FontWeight.w800)),
-              TextSpan(text: 'Dokter menjadwalkan kontrol pada ${fmtDmy(appointment.date)} ($when)'),
-            ]),
-            style: const TextStyle(fontSize: 15.5, color: Colors.black, height: 1.35),
-          ),
-        ),
-      ]),
-    );
-  }
-}
-
-/// Kartu status warna (desain: "Status Perkembangan Anak : MERAH (Kurang)").
-class StatusCard extends ConsumerWidget {
-  const StatusCard({super.key, required this.child});
-  final Child child;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final last = ref.watch(childMeasurementsProvider(child.id)).lastOrNull;
-    if (child.ageDays > maxAgeDays) {
-      return const NoticeCard(
-        icon: Icons.info_outline,
-        title: 'Di luar cakupan pemantauan',
-        text: 'Usia anak di atas 24 bulan. GroWell memantau baduta usia 0–24 bulan.',
-      );
-    }
-    if (last == null) {
-      return _ColoredStatus(
-        color: const Color(0xFF64748B),
-        icon: Icons.straighten,
-        title: 'Belum ada data pertumbuhan',
-        text: 'Catat berat dan panjang badan ${child.name} untuk melihat status tumbuh kembangnya.',
-        button: 'Catat Pertumbuhan',
-        onPressed: () => showMeasurementDialog(context, child),
-      );
-    }
-    final info = statusOf(last.result);
-    final s = info.status;
-    final text = switch (s) {
-      GrowthStatus.kurang => '${_cap(info.reasons.first)}. Gizi anak kurang, kunjungi Puskesmas SEGERA!',
-      GrowthStatus.lebih => '${_cap(info.reasons.first)}. Konsultasikan pola makan dengan tenaga kesehatan.',
-      GrowthStatus.waspada => '${_cap(info.reasons.first)}. Perbaiki asupan dan ukur ulang bulan depan.',
-      GrowthStatus.normal => 'Pertumbuhan sesuai standar WHO. Pertahankan pola makan dan timbang rutin setiap bulan.',
-    };
-    return _ColoredStatus(
-      color: statusColor(s),
-      icon: s == GrowthStatus.normal ? Icons.check_circle_outline : Icons.warning_amber_rounded,
-      title: 'Status Perkembangan Anak :\n${s.colorName} (${s.label})',
-      text: text,
-      button: 'Rekomendasi Makanan',
-      onPressed: () => context.push('/child/${child.id}/recipes'),
-      onTap: () => context.push('/child/${child.id}'),
-    );
-  }
-}
-
-String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
-
-class _ColoredStatus extends StatelessWidget {
-  const _ColoredStatus({
-    required this.color,
-    required this.icon,
-    required this.title,
-    required this.text,
-    required this.button,
-    required this.onPressed,
-    this.onTap,
-  });
-  final Color color;
-  final IconData icon;
-  final String title;
-  final String text;
-  final String button;
-  final VoidCallback onPressed;
-  final VoidCallback? onTap;
-  @override
-  Widget build(BuildContext context) {
-    final dark = color == brandYellow;
-    final fg = dark ? const Color(0xFF3B2F00) : Colors.white;
-    return Material(
-      color: color,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-              child: Icon(icon, color: color == brandYellow ? const Color(0xFFD97706) : color, size: 28),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: TextStyle(color: fg, fontSize: 18, fontWeight: FontWeight.w800, height: 1.35)),
-                const SizedBox(height: 8),
-                Text(text, style: TextStyle(color: fg.withValues(alpha: 0.95), fontSize: 14.5, height: 1.35)),
-                const SizedBox(height: 14),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: color == brandYellow ? const Color(0xFFB45309) : color,
-                    shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-                    textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                  ),
-                  onPressed: onPressed,
-                  child: Text(button),
-                ),
-              ]),
-            ),
-          ]),
         ),
       ),
     );
   }
-}
-
-class _ServiceTile extends StatelessWidget {
-  const _ServiceTile(this.icon, this.title, this.subtitle, this.onTap);
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => GwCard(
-        onTap: onTap,
-        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-        child: Row(children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(color: const Color(0xFFDBEAFE), borderRadius: BorderRadius.circular(14)),
-            child: Icon(icon, color: const Color(0xFF1D4ED8), size: 26),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: textDark)),
-              const SizedBox(height: 2),
-              Text(subtitle, style: const TextStyle(color: textGray, fontSize: 13.5)),
-            ]),
-          ),
-          const Icon(Icons.chevron_right, color: textGray),
-        ]),
-      );
 }
 
 // ---------------------------------------------------------------- Notifikasi (pengingat)

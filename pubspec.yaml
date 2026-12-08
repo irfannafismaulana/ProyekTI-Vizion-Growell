@@ -75,6 +75,20 @@ flutter:
   assets:
     - assets/
 
+  # Font Growell v2 (SIL Open Font License, lihat assets/fonts/OFL-PlusJakartaSans.txt)
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg
@@ -122,4 +136,4 @@ flutter_launcher_icons:
     generate: true
     image_path: assets/icon/app_icon.png
     background_color: "#FFFFFF"
-    theme_color: "#2563EB"
+    theme_color: "#1A7A72"

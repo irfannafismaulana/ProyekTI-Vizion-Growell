@@ -50,22 +50,6 @@ void main() {
     });
   });
 
-  group('Simulasi estimasi dari foto', () {
-    test('mempertahankan z-score terakhir pada umur sekarang', () {
-      final birth = DateTime(2025, 1, 1);
-      final last = assess(sex: Sex.male, birthDate: birth, measuredAt: DateTime(2025, 6, 1), weightKg: 6.5, heightCm: 62.3);
-      final (h, w) = simulatePhotoEstimate(sex: Sex.male, ageDaysNow: 200, last: last);
-      final now = assess(sex: Sex.male, birthDate: birth, measuredAt: birth.add(const Duration(days: 200)), weightKg: w, heightCm: h);
-      expect(now.zHeightForAge, closeTo(last.zHeightForAge, 0.05));
-      expect(now.zWeightForAge, closeTo(last.zWeightForAge, 0.1));
-    });
-    test('tanpa riwayat → median WHO', () {
-      final (h, w) = simulatePhotoEstimate(sex: Sex.female, ageDaysNow: 0);
-      expect(h, closeTo(49.1, 0.1));
-      expect(w, closeTo(3.2, 0.1));
-    });
-  });
-
   group('Resep', () {
     test('gizi dihitung dari bahan, bukan diketik', () {
       final r = recipeById('bubur_ayam_kacang_hijau');

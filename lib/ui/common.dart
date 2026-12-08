@@ -3,22 +3,32 @@ import 'package:flutter/material.dart';
 import '../core/status.dart';
 import '../core/zscore.dart';
 
-// ---------------------------------------------------------------- Palet (desain Figma GroWell)
-const brandBlue = Color(0xFF2E7EFE);
-const brandBlueDark = Color(0xFF1A5BF6);
-const brandGreen = Color(0xFF0BC24F);
-const brandRed = Color(0xFFF0305C);
-const brandYellow = Color(0xFFF0B000);
-const brandPink = Color(0xFFF53AA0);
-const pageBg = Color(0xFFF8FAFC);
-const textDark = Color(0xFF1F2937);
-const textGray = Color(0xFF6B7280);
-const tipsBg = Color(0xFFEEF4FF);
-const tipsText = Color(0xFF1E44C8);
-const warnBg = Color(0xFFFDE2B3);
-const warnBorder = Color(0xFFF2A93B);
+import 'theme/theme.dart';
+import 'widgets/widgets.dart';
 
-const headerGradient = LinearGradient(colors: [brandBlue, brandBlueDark], begin: Alignment.topLeft, end: Alignment.bottomRight);
+export 'theme/theme.dart';
+export 'widgets/widgets.dart';
+
+// ---------------------------------------------------------------- Palet lama → token v2
+// Nama-nama di bawah dipertahankan agar halaman lama tetap jalan, tetapi
+// nilainya kini menunjuk ke token Growell v2 (lib/ui/theme/tokens.dart).
+// JANGAN dipakai di kode baru — gunakan GwColors.*. Akan dihapus bertahap.
+const brandBlue = GwColors.brand;
+const brandBlueDark = GwColors.brandStrong;
+const brandGreen = GwColors.normalFg;
+const brandRed = GwColors.kurangFg;
+const brandYellow = GwColors.warning;
+const brandPink = GwColors.kurangFg;
+const pageBg = GwColors.page;
+const textDark = GwColors.textPrimary;
+const textGray = GwColors.textMuted;
+const tipsBg = GwColors.brandSoft;
+const tipsText = GwColors.brandStrong;
+const warnBg = GwColors.waspadaBg;
+const warnBorder = GwColors.warning;
+
+/// Dulu gradasi biru. Bahasa visual v2 tidak memakai gradasi, jadi kini satu warna.
+const headerGradient = LinearGradient(colors: [GwColors.brand, GwColors.brand]);
 
 Color statusColor(GrowthStatus s) => switch (s) {
       GrowthStatus.normal => brandGreen,
@@ -32,7 +42,7 @@ Color statusChartColor(GrowthStatus s) => switch (s) {
       GrowthStatus.normal => brandGreen,
       GrowthStatus.waspada => brandYellow,
       GrowthStatus.kurang => brandPink,
-      GrowthStatus.lebih => const Color(0xFF9C27B0),
+      GrowthStatus.lebih => GwColors.ukurFg,
     };
 
 // ---------------------------------------------------------------- Format
@@ -75,12 +85,7 @@ String fmtAgeMonths(int days) {
   return m == 0 ? '$days Hari' : '$m Bulan';
 }
 
-Color levelColor(int level) => switch (level) {
-      0 => const Color(0xFF16A34A),
-      1 => const Color(0xFFD99A00),
-      2 => const Color(0xFFEA580C),
-      _ => const Color(0xFFDC2626),
-    };
+Color levelColor(int level) => GwToneColors.fromLevel(level).fg;
 
 // ---------------------------------------------------------------- Komponen
 class AppLogo extends StatelessWidget {
@@ -92,37 +97,28 @@ class AppLogo extends StatelessWidget {
         iconOnly ? 'assets/logo_icon.png' : 'assets/logo_full.png',
         height: height,
         fit: BoxFit.contain,
-        semanticLabel: 'Logo GroWell – Tumbuh Sehat, Tumbuh Hebat',
+        semanticLabel: 'Logo Growell – Pantau tumbuh kembang & cegah stunting',
       );
 }
 
-/// Kartu putih membulat dengan bayangan lembut.
+/// Kartu lama. Kini memakai "sudut daun" + garis tepi v2 (lihat [LeafCard]).
 class GwCard extends StatelessWidget {
-  const GwCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.onTap, this.color = Colors.white, this.margin});
+  const GwCard({super.key, required this.child, this.padding = const EdgeInsets.all(GwSpace.s4), this.onTap, this.color = GwColors.surface, this.margin});
   final Widget child;
   final EdgeInsets padding;
   final VoidCallback? onTap;
   final Color color;
   final EdgeInsets? margin;
   @override
-  Widget build(BuildContext context) => Container(
-        margin: margin ?? const EdgeInsets.symmetric(vertical: 6),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFF0F2F5)),
-          boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 3))],
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(borderRadius: BorderRadius.circular(18), onTap: onTap, child: Padding(padding: padding, child: child)),
-        ),
+  Widget build(BuildContext context) => Padding(
+        padding: margin ?? const EdgeInsets.symmetric(vertical: GwSpace.s1 + 2),
+        child: LeafCard(padding: padding, onTap: onTap, color: color, child: child),
       );
 }
 
-/// Tombol utama biru lebar (mis. "Simpan Anak", "Tambah Data Anak").
+/// Tombol utama lebar (mis. "Simpan Anak", "Tambah Data Anak").
 class PrimaryButton extends StatelessWidget {
-  const PrimaryButton(this.label, {super.key, required this.onPressed, this.icon, this.color = brandBlue, this.foreground = Colors.white});
+  const PrimaryButton(this.label, {super.key, required this.onPressed, this.icon, this.color = GwColors.brand, this.foreground = GwColors.onBrand});
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
@@ -131,26 +127,19 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
         width: double.infinity,
-        height: 54,
+        height: 52,
         child: FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: color,
-            foregroundColor: foreground,
-            elevation: 2,
-            shadowColor: Colors.black26,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-          ),
+          style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: foreground, textStyle: GwText.titleS),
           onPressed: onPressed,
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            if (icon != null) ...[Icon(icon, size: 22), const SizedBox(width: 10)],
+            if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: GwSpace.s2)],
             Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
           ]),
         ),
       );
 }
 
-/// Tombol sekunder abu-abu/outline (mis. "Batal", "Pilih Galeri").
+/// Tombol sekunder: latar teal lembut, atau garis tepi bila [outlined].
 class SecondaryButton extends StatelessWidget {
   const SecondaryButton(this.label, {super.key, required this.onPressed, this.icon, this.outlined = false});
   final String label;
@@ -158,26 +147,23 @@ class SecondaryButton extends StatelessWidget {
   final IconData? icon;
   final bool outlined;
   @override
-  Widget build(BuildContext context) => SizedBox(
-        width: double.infinity,
-        height: 54,
-        child: TextButton(
-          style: TextButton.styleFrom(
-            backgroundColor: outlined ? Colors.white : const Color(0xFFF1F3F6),
-            foregroundColor: outlined ? brandBlue : textDark,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: outlined ? const BorderSide(color: brandBlue, width: 1.5) : BorderSide.none,
+  Widget build(BuildContext context) {
+    final content = Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: GwSpace.s2)],
+      Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+    ]);
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: outlined
+          ? OutlinedButton(onPressed: onPressed, child: content)
+          : FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: GwColors.brandSoft, foregroundColor: GwColors.brand, textStyle: GwText.titleS),
+              onPressed: onPressed,
+              child: content,
             ),
-            textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-          ),
-          onPressed: onPressed,
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            if (icon != null) ...[Icon(icon, size: 22), const SizedBox(width: 10)],
-            Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
-          ]),
-        ),
-      );
+    );
+  }
 }
 
 /// Kotak "Tips Foto Terbaik" / "Tips Nutrisi".
@@ -248,12 +234,12 @@ class StatusPill extends StatelessWidget {
   final GrowthStatus status;
   @override
   Widget build(BuildContext context) {
-    final (fg, bg) = switch (status) {
-      GrowthStatus.normal => (const Color(0xFF15803D), const Color(0xFFDCFCE7)),
-      GrowthStatus.waspada => (const Color(0xFFA16207), const Color(0xFFFEF9C3)),
-      GrowthStatus.kurang => (const Color(0xFFBE185D), const Color(0xFFFCE7F3)),
-      GrowthStatus.lebih => (const Color(0xFF7E22CE), const Color(0xFFF3E8FF)),
+    final tone = switch (status) {
+      GrowthStatus.normal => GwTone.normal,
+      GrowthStatus.waspada => GwTone.waspada,
+      GrowthStatus.kurang || GrowthStatus.lebih => GwTone.kurang,
     };
+    final (fg, bg) = (tone.fg, tone.bg);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
@@ -296,7 +282,7 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
         child: Row(children: [
-          Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: textDark))),
+          Expanded(child: Text(text, style: GwText.titleS.copyWith(color: GwColors.textPrimary))),
           ?trailing,
         ]),
       );
@@ -379,20 +365,20 @@ Future<T?> showBlueDialog<T>(BuildContext context, {required String title, requi
     builder: (c) => Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 24),
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: GwRadius.rXl),
+      backgroundColor: GwColors.surface,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(
-            color: brandBlue,
-            padding: const EdgeInsets.fromLTRB(20, 18, 8, 18),
+            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: GwColors.border))),
+            padding: const EdgeInsets.fromLTRB(GwSpace.s5, GwSpace.s4, GwSpace.s2, GwSpace.s4),
             child: Row(children: [
-              Expanded(child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700))),
+              Expanded(child: Text(title, style: GwText.titleM.copyWith(color: GwColors.textPrimary))),
               IconButton(
                 tooltip: 'Tutup',
                 onPressed: () => Navigator.pop(c),
-                icon: const Icon(Icons.close, color: Colors.white, size: 26),
+                icon: const Icon(Icons.close_rounded, color: GwColors.textMuted),
               ),
             ]),
           ),
@@ -407,7 +393,7 @@ void showError(BuildContext context, Object e) {
   final msg = e is ArgumentError ? '${e.message}' : e is RangeError ? '${e.message}' : e.toString();
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(msg), backgroundColor: const Color(0xFFDC2626)));
+    ..showSnackBar(SnackBar(content: Text(msg), backgroundColor: GwColors.kurangFg));
 }
 
 void showInfo(BuildContext context, String msg) {
