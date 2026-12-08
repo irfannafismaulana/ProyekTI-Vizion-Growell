@@ -55,6 +55,8 @@ class ParentHome extends ConsumerWidget {
             padding: EdgeInsets.zero,
             clip: true,
             child: Column(children: [
+              _ServiceRow(Icons.alarm_rounded, 'Pengingat jadwal', 'Posyandu, imunisasi, vitamin, kontrol dokter',
+                  () => context.push('/reminders')),
               _ServiceRow(Icons.forum_rounded, 'Asisten Ahli Gizi', 'AI pendamping gizi anak (simulasi)', () => context.push('/assistant')),
               _ServiceRow(Icons.insights_rounded, 'Laporan Gizi Harian', 'Tren kalori, protein, karbo, lemak & serat',
                   () => context.push('/child/${child.id}/nutrition')),

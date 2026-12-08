@@ -314,9 +314,12 @@ class NotificationsPage extends ConsumerWidget {
                     ),
                   ]),
                 ),
-              const SizedBox(height: 8),
-              const Text('Prototype: pengingat tampil di dalam aplikasi. Notifikasi push (FCM) menyusul pada tahap Supabase.',
-                  style: TextStyle(fontSize: 12, color: textGray)),
+              const SizedBox(height: GwSpace.s2),
+              OutlinedButton.icon(
+                onPressed: () => context.push('/reminders'),
+                icon: const Icon(Icons.alarm_add_rounded),
+                label: const Text('Atur pengingat jadwal'),
+              ),
             ]),
     );
   }

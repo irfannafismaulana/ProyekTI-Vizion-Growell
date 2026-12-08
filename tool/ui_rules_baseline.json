@@ -23,10 +23,10 @@
     "warna-material": 1
   },
   "lib/ui/consult_pages.dart": {
-    "warna-material": 22,
-    "ukuran-huruf": 35,
-    "warna-literal": 27,
-    "sudut-literal": 6
+    "warna-material": 20,
+    "ukuran-huruf": 27,
+    "warna-literal": 23,
+    "sudut-literal": 5
   },
   "lib/ui/display_frame.dart": {
     "warna-literal": 2
@@ -39,29 +39,34 @@
     "sudut-literal": 5
   },
   "lib/ui/growth_pages.dart": {
-    "ukuran-huruf": 23,
-    "warna-material": 7,
-    "warna-literal": 37,
-    "sudut-literal": 14,
-    "file-terlalu-panjang": 806
+    "ukuran-huruf": 16,
+    "warna-material": 6,
+    "warna-literal": 29,
+    "sudut-literal": 14
   },
   "lib/ui/home_pages.dart": {
     "warna-literal": 8,
-    "ukuran-huruf": 11,
     "warna-material": 10,
+    "ukuran-huruf": 10,
     "sudut-literal": 5
   },
   "lib/ui/nakes_pages.dart": {
     "warna-material": 4,
     "ukuran-huruf": 4
   },
+  "lib/ui/nutrition/recipes_page.dart": {
+    "warna-literal": 37,
+    "gradasi": 1,
+    "warna-material": 6,
+    "ukuran-huruf": 19,
+    "sudut-literal": 2
+  },
   "lib/ui/nutrition_pages.dart": {
-    "ukuran-huruf": 36,
-    "warna-literal": 53,
-    "sudut-literal": 6,
-    "warna-material": 9,
-    "gradasi": 2,
-    "file-terlalu-panjang": 957
+    "ukuran-huruf": 17,
+    "warna-literal": 16,
+    "sudut-literal": 4,
+    "warna-material": 3,
+    "gradasi": 1
   },
   "lib/ui/quiz_pages.dart": {
     "warna-literal": 64,
