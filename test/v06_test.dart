@@ -67,7 +67,8 @@ void main() {
       final me = c.read(currentUserProvider)!;
       expect(me.strDocumentPath, 'lokal/str_uji.pdf');
       await tester.pumpAndSettle();
-      expect(find.text('Dokumen STR sudah diunggah'), findsOneWidget);
+      expect(find.text('Dokumen diterima'), findsOneWidget);
+      expect(find.text('str_uji.pdf'), findsOneWidget);
 
       await c.read(sessionProvider.notifier).logout();
       c.read(sessionProvider.notifier).loginAs('u_admin');
@@ -75,7 +76,7 @@ void main() {
       c.read(routerProvider).push('/admin');
       await tester.pumpAndSettle();
       expect(find.text('dr. Uji'), findsOneWidget);
-      expect(find.text('Lihat dokumen STR'), findsOneWidget);
+      expect(find.text('Lihat dokumen STR'), findsNWidgets(2), reason: 'dr. Uji + akun contoh revisi (dewi)');
     });
 
     test('hanya nakes yang boleh mengunggah STR', () async {

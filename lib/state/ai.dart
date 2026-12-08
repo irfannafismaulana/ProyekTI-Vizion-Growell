@@ -1,10 +1,7 @@
-import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/status.dart';
-import '../data/foods.dart';
 import '../models.dart';
 
 /// Kegagalan AI dengan pesan yang bisa ditampilkan ke pengguna.
@@ -16,14 +13,7 @@ class AiUnavailable implements Exception {
   String toString() => message;
 }
 
-class AiFoodItem {
-  const AiFoodItem(this.foodId, this.grams, this.confidence);
-  final String foodId;
-  final double grams;
-  final double confidence;
-}
-
-/// Klien Edge Function `ai` (PRD F6 & F7). Kunci NanoGPT hanya ada di server.
+/// Klien Edge Function `ai` (PRD F6: asisten gizi). Kunci NanoGPT hanya ada di server.
 class AiClient {
   AiClient(this.client);
   final SupabaseClient client;
@@ -66,18 +56,4 @@ class AiClient {
     return reply;
   }
 
-  Future<({List<AiFoodItem> items, String note})> detectFood(Uint8List bytes, String mime, {Child? child}) async {
-    final r = await _call({
-      'action': 'food_photo',
-      'image': 'data:$mime;base64,${base64Encode(bytes)}',
-      'foods': [for (final f in foods) {'id': f.id, 'name': f.name}],
-      'child': childJson(child, null),
-    });
-    final items = [
-      for (final i in (r['items'] as List? ?? const []).cast<Map>())
-        if (foods.any((f) => f.id == i['food_id']))
-          AiFoodItem(i['food_id'] as String, (i['grams'] as num).toDouble(), ((i['confidence'] as num?) ?? 0.5).toDouble()),
-    ];
-    return (items: items, note: (r['note'] as String?) ?? '');
-  }
 }

@@ -15,6 +15,7 @@ with akun (id, email, name, role, str_number, title, specialty, exp, workplace) 
     ('10000000-0000-4000-8000-000000000014'::uuid, 'sarah@demo.id',  'dr. Sarah Wijaya, Sp.A',   'health', 'STR-CONTOH-0004', 'Dokter spesialis anak', 'Spesialis Anak', 6, 'Puskesmas Contoh'),
     ('10000000-0000-4000-8000-000000000015'::uuid, 'rina@demo.id',   'Rina Kartika, S.Gz.',      'health', 'STR-CONTOH-0005', 'Ahli gizi (dietisien)', 'Ahli Gizi', 6, 'Puskesmas Contoh'),
     ('10000000-0000-4000-8000-000000000016'::uuid, 'candra@demo.id', 'dr. Candra Wijaya',        'health', 'STR-CONTOH-0006', 'Dokter umum', 'Dokter Umum', 2, 'Klinik Contoh'),
+    ('10000000-0000-4000-8000-000000000017'::uuid, 'dewi@demo.id',   'Bd. Dewi Lestari, A.Md.Keb', 'health', 'STR-CONTOH-0007', 'Bidan', 'Bidan', 3, 'Posyandu Mawar'),
     ('10000000-0000-4000-8000-000000000099'::uuid, 'admin@demo.id',  'Admin GroWell',            'admin',  null, null, null, null, null)
 ),
 users as (
@@ -41,7 +42,7 @@ from users u;
 
 -- Trigger handle_new_user sudah membuat profil; lengkapi data nakes, verifikasi STR, dan admin.
 update public.profiles p set
-  verified = (p.email <> 'candra@demo.id'),
+  verified = (p.email not in ('candra@demo.id', 'dewi@demo.id')),
   experience_years = x.exp,
   workplace = x.workplace
 from (values
@@ -50,11 +51,16 @@ from (values
   ('budi@demo.id', 12, 'RS Contoh Sehat'),
   ('sarah@demo.id', 6, 'Puskesmas Contoh'),
   ('rina@demo.id', 6, 'Puskesmas Contoh'),
-  ('candra@demo.id', 2, 'Klinik Contoh')
+  ('candra@demo.id', 2, 'Klinik Contoh'),
+  ('dewi@demo.id', 3, 'Posyandu Mawar')
 ) as x(email, exp, workplace)
 where p.email = x.email;
 
 update public.profiles set role = 'admin' where email = 'admin@demo.id';
+
+-- v0.7: contoh nakes yang dokumen STR-nya diminta diperbaiki admin.
+update public.profiles set str_review_note = 'Nomor STR pada dokumen belum terbaca jelas. Unggah ulang hasil pindai yang lebih jelas.'
+where email = 'dewi@demo.id';
 
 -- ============================================================ Baduta (umur relatif terhadap hari ini)
 insert into public.children (id, parent_id, name, sex, birth_date, posyandu)
@@ -161,9 +167,18 @@ insert into public.consult_notes (id, thread_id, child_id, doctor_id, title, ket
   ((public.today_wib() - 7) + time '13:42') at time zone 'Asia/Jakarta'
 );
 
-insert into public.appointments (id, child_id, doctor_id, scheduled_at) values (
-  'ap_seed', 'c_abiyu', '10000000-0000-4000-8000-000000000014',
-  ((public.today_wib() + 5) + time '09:00') at time zone 'Asia/Jakarta'
+insert into public.appointments (id, child_id, doctor_id, scheduled_at, kind, location, note) values
+  ('ap_seed', 'c_abiyu', '10000000-0000-4000-8000-000000000014',
+   ((public.today_wib() + 5) + time '09:00') at time zone 'Asia/Jakarta', 'kontrol', 'Puskesmas Kalideres', ''),
+  ('ap_seed_video', 'c_alya', '10000000-0000-4000-8000-000000000014',
+   ((public.today_wib() + 2) + time '10:00') at time zone 'Asia/Jakarta', 'video', 'Konsultasi daring',
+   'Bahas variasi MPASI dan porsi protein hewani.');
+
+-- v0.7: rekomendasi gizi dari nakes untuk orang tua.
+insert into public.child_recommendations (id, child_id, doctor_id, body, created_at) values (
+  'rec_seed', 'c_abiyu', '10000000-0000-4000-8000-000000000014',
+  'Tambahkan protein hewani di setiap makan (telur, ikan, hati ayam) dan minyak/santan 1 sdt per porsi. Timbang ulang di posyandu bulan depan.',
+  now() - interval '6 days'
 );
 
 -- ============================================================ Papan skor kuis minggu ini

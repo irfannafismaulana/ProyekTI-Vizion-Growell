@@ -92,15 +92,24 @@ class UsersNotifier extends Notifier<List<AppUser>> {
     final path = b == null
         ? 'lokal/${file.name}'
         : await b.uploadStrDocument(bytes: file.bytes, mime: file.mime, extension: file.extension);
-    state = [for (final x in state) x.id == me.id ? x.copyWith(strDocumentPath: path) : x];
+    state = [for (final x in state) x.id == me.id ? x.copyWith(strDocumentPath: path, clearReviewNote: true) : x];
   }
 
   /// Hanya admin yang boleh memverifikasi STR (ER-6.5).
   void verifyHealthWorker({required AppUser actor, required String userId}) {
     if (actor.role != Role.admin) throw AccessDenied('Hanya admin yang dapat memverifikasi STR.');
     final before = state;
-    state = [for (final x in state) x.id == userId ? x.copyWith(verified: true) : x];
+    state = [for (final x in state) x.id == userId ? x.copyWith(verified: true, clearReviewNote: true) : x];
     syncToBackend(ref, (b) => b.verifyHealthWorker(userId), rollback: () => state = before);
+  }
+
+  /// Admin meminta perbaikan dokumen STR (status "Perlu perbaikan" di halaman nakes).
+  void requestStrRevision({required AppUser actor, required String userId, required String note}) {
+    if (actor.role != Role.admin) throw AccessDenied('Hanya admin yang dapat meminta perbaikan dokumen STR.');
+    if (note.trim().isEmpty) throw ArgumentError('Tulis bagian dokumen yang perlu diperbaiki.');
+    final before = state;
+    state = [for (final x in state) x.id == userId ? x.copyWith(strReviewNote: note.trim()) : x];
+    syncToBackend(ref, (b) => b.requestStrRevision(userId, note.trim()), rollback: () => state = before);
   }
 }
 
@@ -457,13 +466,6 @@ class FoodLogNotifier extends Notifier<List<FoodEntry>> {
   void add({required String childId, required DateTime date, required Meal meal, required String foodId, required double grams}) =>
       addAll([FoodEntry(id: newId('f'), childId: childId, date: date, meal: meal, foodId: foodId, grams: grams)]);
 
-  /// Unggah foto (PRD F3) ke folder anak; mengembalikan jalurnya, atau null pada mode lokal.
-  Future<String?> uploadPhoto({required String childId, required String kind, required Uint8List bytes, required String mime}) async {
-    final b = ref.read(backendProvider);
-    if (b == null) return null;
-    return b.uploadPhoto(childId: childId, kind: kind, id: newId('p'), bytes: bytes, mime: mime);
-  }
-
   void remove(String id) {
     final before = state;
     state = state.where((e) => e.id != id).toList();
@@ -502,6 +504,20 @@ class ConsultNotifier extends Notifier<List<ConsultThread>> {
     final t = ConsultThread(id: newId('t'), parentId: parent.id, doctorId: doctorId, messages: const []);
     state = [...state, t];
     syncToBackend(ref, (b) => b.insertThread(t), rollback: () => state = state.where((x) => x.id != t.id).toList());
+    return t;
+  }
+
+  /// Nakes terverifikasi membuka (atau memakai) percakapan dengan orang tua anak binaan (v0.7).
+  /// Menunggu penyimpanan ke database agar catatan/pesan berikutnya tidak ditolak RLS.
+  Future<ConsultThread> ensureThreadAsDoctor({required AppUser doctor, required String parentId}) async {
+    if (!doctor.isVerifiedHealth) throw AccessDenied('Hanya tenaga kesehatan terverifikasi yang dapat menghubungi orang tua.');
+    for (final t in state) {
+      if (t.parentId == parentId && t.doctorId == doctor.id) return t;
+    }
+    final t = ConsultThread(id: newId('t'), parentId: parentId, doctorId: doctor.id, messages: const []);
+    final b = ref.read(backendProvider);
+    if (b != null) await b.insertThread(t);
+    state = [...state, t];
     return t;
   }
 
@@ -687,40 +703,141 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
   List<Appointment> build() {
     if (_remote(ref)) return [];
     final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day);
     return [
       Appointment(
         id: 'ap_seed',
         childId: 'c_abiyu',
         doctorId: 'u_sarah',
-        date: DateTime(now.year, now.month, now.day, 9).add(const Duration(days: 5)),
+        date: day.add(const Duration(days: 5, hours: 9)),
+        location: 'Puskesmas Kalideres',
+      ),
+      Appointment(
+        id: 'ap_seed_video',
+        childId: 'c_alya',
+        doctorId: 'u_sarah',
+        date: day.add(const Duration(days: 2, hours: 10)),
+        kind: VisitKind.video,
+        location: 'Konsultasi daring',
+        note: 'Bahas variasi MPASI dan porsi protein hewani.',
       ),
     ];
   }
 
   void replaceAll(List<Appointment> list) => state = list;
 
-  Appointment schedule({required AppUser actor, required String childId, required DateTime date}) {
-    if (!actor.isVerifiedHealth) throw AccessDenied('Hanya tenaga kesehatan terverifikasi yang dapat menjadwalkan kontrol.');
-    final today = DateTime.now();
-    if (date.isBefore(DateTime(today.year, today.month, today.day))) {
-      throw ArgumentError('Tanggal kontrol tidak boleh di masa lalu.');
-    }
-    final a = Appointment(id: newId('ap'), childId: childId, doctorId: actor.id, date: date);
+  Appointment byId(String id) => state.firstWhere((a) => a.id == id);
+
+  void _check(AppUser actor, DateTime date, {String? ignoreId}) {
+    if (!actor.isVerifiedHealth) throw AccessDenied('Hanya tenaga kesehatan terverifikasi yang dapat mengatur jadwal.');
+    if (!date.isAfter(DateTime.now())) throw ArgumentError('Pilih waktu yang belum lewat.');
+    final clash = state.any((a) =>
+        a.id != ignoreId &&
+        a.doctorId == actor.id &&
+        a.status == VisitStatus.terjadwal &&
+        a.date.difference(date).inMinutes.abs() < 30);
+    // Aturan yang sama ditegakkan trigger validate_appointment di database.
+    if (clash) throw ArgumentError('Jadwal berdekatan dengan sesi lain. Beri jeda 30 menit.');
+  }
+
+  /// Jadwal baru: kontrol tatap muka, atau konsultasi video/telepon (desain Tenakes).
+  Appointment schedule({
+    required AppUser actor,
+    required String childId,
+    required DateTime date,
+    VisitKind kind = VisitKind.kontrol,
+    String location = '',
+    String note = '',
+  }) {
+    _check(actor, date);
+    final a = Appointment(
+      id: newId('ap'),
+      childId: childId,
+      doctorId: actor.id,
+      date: date,
+      kind: kind,
+      location: location.trim().isEmpty ? (kind.isConsultation ? 'Konsultasi daring' : 'Posyandu') : location.trim(),
+      note: note.trim(),
+    );
     state = [...state, a];
     syncToBackend(ref, (b) => b.insertAppointment(a), rollback: () => state = state.where((x) => x.id != a.id).toList());
     return a;
   }
+
+  Appointment _update(AppUser actor, Appointment updated) {
+    final old = byId(updated.id);
+    if (old.doctorId != actor.id || !actor.isVerifiedHealth) throw AccessDenied('Hanya nakes pembuat jadwal yang dapat mengubahnya.');
+    if (old.status != VisitStatus.terjadwal) throw ArgumentError('Jadwal yang sudah ${old.status.label.toLowerCase()} tidak dapat diubah.');
+    final before = state;
+    state = [for (final a in state) a.id == updated.id ? updated : a];
+    syncToBackend(ref, (b) => b.updateAppointment(updated), rollback: () => state = before);
+    return updated;
+  }
+
+  Appointment reschedule({required AppUser actor, required String id, required DateTime date, String? location, String? note}) {
+    _check(actor, date, ignoreId: id);
+    return _update(actor, byId(id).copyWith(date: date, location: location?.trim(), note: note?.trim()));
+  }
+
+  Appointment cancel({required AppUser actor, required String id}) =>
+      _update(actor, byId(id).copyWith(status: VisitStatus.dibatalkan));
+
+  /// Selesaikan sesi; [note] berisi ringkasan hasil konsultasi.
+  Appointment complete({required AppUser actor, required String id, String? note}) =>
+      _update(actor, byId(id).copyWith(status: VisitStatus.selesai, note: note?.trim()));
 }
 
 final appointmentsProvider = NotifierProvider<AppointmentsNotifier, List<Appointment>>(AppointmentsNotifier.new);
 
-/// Jadwal kontrol terdekat yang belum lewat untuk seorang anak.
+/// Jadwal terdekat yang masih terjadwal (belum lewat, tidak dibatalkan) untuk seorang anak.
 final nextAppointmentProvider = Provider.family<Appointment?, String>((ref, childId) {
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
-  final list = ref.watch(appointmentsProvider).where((a) => a.childId == childId && !a.date.isBefore(today)).toList()
+  final list = ref
+      .watch(appointmentsProvider)
+      .where((a) => a.childId == childId && a.status == VisitStatus.terjadwal && !a.date.isBefore(today))
+      .toList()
     ..sort((a, b) => a.date.compareTo(b.date));
   return list.firstOrNull;
+});
+
+// ---------------------------------------------------------------- Rekomendasi gizi (nakes → orang tua)
+class RecommendationsNotifier extends Notifier<List<Recommendation>> {
+  @override
+  List<Recommendation> build() {
+    if (_remote(ref)) return [];
+    return [
+      Recommendation(
+        id: 'rec_seed',
+        childId: 'c_abiyu',
+        doctorId: 'u_sarah',
+        body: 'Tambahkan protein hewani di setiap makan (telur, ikan, hati ayam) dan minyak/santan 1 sdt per porsi. '
+            'Timbang ulang di posyandu bulan depan.',
+        date: DateTime.now().subtract(const Duration(days: 6)),
+      ),
+    ];
+  }
+
+  void replaceAll(List<Recommendation> list) => state = list;
+
+  Recommendation add({required AppUser actor, required String childId, required String body}) {
+    if (!actor.isVerifiedHealth) throw AccessDenied('Hanya tenaga kesehatan terverifikasi yang dapat menulis rekomendasi.');
+    if (body.trim().isEmpty) throw ArgumentError('Isi catatan rekomendasi terlebih dahulu.');
+    if (body.trim().length > 2000) throw ArgumentError('Rekomendasi maksimal 2000 karakter.');
+    final r = Recommendation(id: newId('rec'), childId: childId, doctorId: actor.id, body: body.trim(), date: DateTime.now());
+    state = [...state, r];
+    syncToBackend(ref, (b) => b.insertRecommendation(r), rollback: () => state = state.where((x) => x.id != r.id).toList());
+    return r;
+  }
+}
+
+final recommendationsProvider = NotifierProvider<RecommendationsNotifier, List<Recommendation>>(RecommendationsNotifier.new);
+
+/// Rekomendasi terbaru untuk seorang anak (null bila belum ada).
+final latestRecommendationProvider = Provider.family<Recommendation?, String>((ref, childId) {
+  final list = ref.watch(recommendationsProvider).where((r) => r.childId == childId).toList()
+    ..sort((a, b) => a.date.compareTo(b.date));
+  return list.lastOrNull;
 });
 
 // ---------------------------------------------------------------- Reels
@@ -823,6 +940,7 @@ void _resetUserData(Ref ref) {
     ..invalidate(consultProvider)
     ..invalidate(consultNotesProvider)
     ..invalidate(appointmentsProvider)
+    ..invalidate(recommendationsProvider)
     ..invalidate(leaderboardProvider)
     ..invalidate(badgesProvider)
     ..invalidate(bookmarksProvider)

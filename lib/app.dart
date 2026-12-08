@@ -73,7 +73,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/child/new', builder: (_, _) => const AddChildPage()),
       GoRoute(path: '/child/:id', builder: (_, s) => GrowthPage(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/measure', builder: (_, s) => AddMeasurementPage(childId: s.pathParameters['id']!)),
-      GoRoute(path: '/child/:id/food', builder: (_, s) => FoodPhotoPage(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/food/manual', builder: (_, s) => ManualFoodPage(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/nutrition', builder: (_, s) => NutritionPage(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/recipes', builder: (_, s) => RecipesPage(childId: s.pathParameters['id']!)),

@@ -33,6 +33,12 @@ const seedUsers = <AppUser>[
       id: 'u_candra', name: 'dr. Candra Wijaya', email: 'candra@demo.id', password: demoPassword,
       role: Role.health, strNumber: 'STR-CONTOH-0006', verified: false,
       title: 'Dokter umum', specialty: 'Dokter Umum', experienceYears: 2, workplace: 'Klinik Contoh'),
+  AppUser(
+      id: 'u_dewi', name: 'Bd. Dewi Lestari, A.Md.Keb', email: 'dewi@demo.id', password: demoPassword,
+      role: Role.health, strNumber: 'STR-CONTOH-0007', verified: false,
+      title: 'Bidan', specialty: 'Bidan', experienceYears: 3, workplace: 'Posyandu Mawar',
+      strDocumentPath: 'lokal/str_dewi.jpg',
+      strReviewNote: 'Nomor STR pada dokumen belum terbaca jelas. Unggah ulang hasil pindai yang lebih jelas.'),
   AppUser(id: 'u_admin', name: 'Admin GroWell', email: 'admin@demo.id', password: demoPassword, role: Role.admin),
 ];
 

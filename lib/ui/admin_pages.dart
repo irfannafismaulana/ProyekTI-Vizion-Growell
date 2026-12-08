@@ -25,10 +25,15 @@ class AdminPage extends ConsumerWidget {
         if (pending.isEmpty) const Text('Tidak ada pengajuan baru.'),
         for (final u in pending)
           Card(
-            child: ListTile(
-              leading: const Icon(Icons.hourglass_top, color: Colors.orange),
-              title: Text(u.name),
-              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Icon(u.strStatus == 'revision' ? Icons.edit_note : Icons.hourglass_top, color: Colors.orange),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(u.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+                ]),
+                const SizedBox(height: 6),
                 Text('${u.title ?? 'Tenaga kesehatan'} • STR ${u.strNumber}'),
                 if (u.strDocumentPath == null)
                   const Text('Dokumen STR belum diunggah', style: TextStyle(color: Colors.orange))
@@ -40,19 +45,32 @@ class AdminPage extends ConsumerWidget {
                       child: Text('Lihat dokumen STR', style: TextStyle(color: brandBlue, fontWeight: FontWeight.w700, decoration: TextDecoration.underline)),
                     ),
                   ),
+                if (u.strStatus == 'revision')
+                  Text('Menunggu perbaikan: ${u.strReviewNote}', style: const TextStyle(color: Color(0xFFB42318), fontSize: 13)),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => _requestRevision(context, ref, me, u),
+                      child: const Text('Minta perbaikan'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () {
+                        try {
+                          ref.read(usersProvider.notifier).verifyHealthWorker(actor: me, userId: u.id);
+                          showInfo(context, '${u.name} terverifikasi.');
+                        } catch (e) {
+                          showError(context, e);
+                        }
+                      },
+                      child: const Text('Verifikasi'),
+                    ),
+                  ),
+                ]),
               ]),
-              isThreeLine: true,
-              trailing: FilledButton(
-                onPressed: () {
-                  try {
-                    ref.read(usersProvider.notifier).verifyHealthWorker(actor: me, userId: u.id);
-                    showInfo(context, '${u.name} terverifikasi.');
-                  } catch (e) {
-                    showError(context, e);
-                  }
-                },
-                child: const Text('Verifikasi'),
-              ),
             ),
           ),
         SectionTitle('Terverifikasi (${done.length})'),
@@ -69,6 +87,29 @@ class AdminPage extends ConsumerWidget {
             style: TextStyle(fontSize: 11, color: Colors.black54)),
       ]),
     );
+  }
+
+  /// Minta nakes memperbaiki dokumen STR (status "Perlu perbaikan").
+  Future<void> _requestRevision(BuildContext context, WidgetRef ref, AppUser me, AppUser u) async {
+    final note = TextEditingController(text: u.strReviewNote ?? 'Nomor STR pada dokumen belum terbaca jelas. Unggah ulang hasil pindai yang lebih jelas.');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Minta perbaikan STR ${u.name}'),
+        content: TextField(controller: note, maxLines: 3, maxLength: 500, decoration: const InputDecoration(labelText: 'Bagian yang perlu diperbaiki')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Kirim')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      ref.read(usersProvider.notifier).requestStrRevision(actor: me, userId: u.id, note: note.text);
+      showInfo(context, 'Permintaan perbaikan dikirim ke ${u.name}.');
+    } catch (e) {
+      showError(context, e);
+    }
   }
 
   /// Buka dokumen STR lewat tautan sementara 5 menit (bucket privat, hanya admin & pemilik).

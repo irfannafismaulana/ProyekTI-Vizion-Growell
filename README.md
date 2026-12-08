@@ -2,18 +2,27 @@
 
 **GroWell** adalah aplikasi pendamping tumbuh kembang **baduta (anak usia 0–24 bulan)** untuk mendukung pencegahan stunting. Aplikasi menghubungkan tiga kelompok pengguna, yaitu **orang tua**, **remaja**, dan **tenaga kesehatan (nakes)**, ditambah **admin** yang memverifikasi nakes.
 
-Versi ini adalah **v0.6**:
+Versi ini adalah **v0.7**:
 - Tampilan mengikuti desain Figma.
 - Dibuat dengan **Flutter** (web + Android).
 - Data disimpan di **Supabase (PostgreSQL)**, baik di laptop sendiri lewat Docker maupun **online** (Supabase cloud).
 
 Daftar fitur yang masih simulasi dan rencana menjadikannya live ada di **[PRD.md](PRD.md)**.
 
+**Baru di v0.7:**
+- **Tampilan tenaga kesehatan baru** mengikuti desain Figma *GROWELL DASHBOARD TENAKES* (dari proyek `growell_frontend`): tab **Dashboard / Konsultasi / Pesan / Menu**, warna #155DFC, font Inter — kini tersambung ke database sungguhan.
+  - Dashboard: total anak, **Indikasi stunting**, **Perlu perhatian**, **Sesuai acuan**, belum diukur (dihitung dari z-score WHO), filter posyandu, cari anak/orang tua.
+  - **Jadwal konsultasi video call / telepon** dan **jadwal kontrol**: pilih tanggal & jam, tidak boleh waktu lewat, jeda minimal 30 menit, ubah, batalkan, **selesaikan sesi dengan catatan**.
+  - **Rekomendasi gizi** per anak — tampil di beranda orang tua.
+  - Nakes bisa **memulai percakapan** dengan orang tua, **antrean panggilan**, **ekspor rekap CSV & PDF**.
+  - Status STR **"Perlu perbaikan"**: admin bisa meminta nakes memperbaiki dokumen.
+- **Pencatatan lewat foto & AI dihapus**: gizi (menu + porsi) dan tinggi/berat badan **diinput manual**. Asisten chat gizi tetap ada.
+
 **Baru di v0.6** (fitur live, lihat PRD fase 1–4):
 - **Kuis antar-perangkat sungguhan**: host membuat ruang 2/4 pemain, teman bergabung dengan kode dari HP/laptop lain. Soal, waktu, dan nilai diatur **server** (Supabase Realtime + fungsi database), sehingga skor tidak bisa dipalsukan. Mode **Latihan dengan bot** tetap ada.
-- **AI lewat NanoGPT**: *Asisten Ahli Gizi* menjawab dengan model bahasa, dan **foto makanan** dikenali model vision lalu dicocokkan ke tabel pangan. Kunci API hanya ada di server (Edge Function `ai`), dengan kuota harian per pengguna.
+- **AI lewat NanoGPT**: *Asisten Ahli Gizi* menjawab dengan model bahasa. Kunci API hanya ada di server (Edge Function `ai`), dengan kuota harian per pengguna. (Deteksi foto makanan dihapus di v0.7.)
 - **Dokumen STR asli**: nakes mengunggah PDF/JPG STR saat daftar; admin membuka dokumen aslinya sebelum verifikasi.
-- **Foto tersimpan**: foto makanan & foto anak disimpan di Storage privat.
+- **Foto tersimpan** (v0.6; fitur foto dihapus di v0.7 — data diinput manual).
 - **Push notification (Firebase)**: pesan konsultasi, catatan, jadwal kontrol, verifikasi STR, dan pengingat harian. Aktif setelah konfigurasi Firebase diisi.
 - **Mode rilis** (`-Release` / `GROWELL_DEMO=false`): tanpa tombol akun demo dan fitur simulasi.
 - **Build Android (APK)**.
@@ -58,8 +67,7 @@ Daftar fitur yang masih simulasi dan rencana menjadikannya live ada di **[PRD.md
 - **Tombol + (input manual)**:
   - *Makanan Anak*: pilih tanggal & waktu makan, ketuk menu (atau cari), atur porsi dalam gram; total kalori/protein/karbo/lemak langsung terhitung.
   - *Tinggi & Berat Badan*: isi hasil timbang & ukur, dengan pengukuran terakhir sebagai acuan.
-- **Foto makanan (AI)**: foto dikenali model vision (NanoGPT) → daftar makanan + porsi yang bisa dikoreksi → disimpan beserta fotonya.
-- **Foto anak**: foto disimpan sebagai catatan; angka tinggi/berat **bukan** hasil ukur (tidak akurat dari foto biasa) dan harus diganti hasil timbang posyandu.
+- **Rekomendasi gizi dari nakes** tampil di beranda.
 - **Catatan makan dan gizi**:
   - Mencatat makan pagi, siang, malam, dan selingan.
   - Merangkum asupan energi dan zat gizi per hari dan per minggu.
@@ -76,14 +84,16 @@ Daftar fitur yang masih simulasi dan rencana menjadikannya live ada di **[PRD.md
 - Materi edukasi gizi dan pencegahan stunting, termasuk Reels video dari nakes.
 - **Kuis antar-perangkat** 2/4 pemain dengan kode ruang, nilai dihitung server, lencana, dan papan peringkat mingguan.
 
-### Tenaga kesehatan (nakes)
-- Dashboard baduta binaan per posyandu beserta status pertumbuhannya.
-- Membalas chat, menulis catatan konsultasi, dan membuat jadwal kontrol.
-- **Tab Video**: unggah video edukasi singkat (MP4/WebM/MOV, maks. 3 menit & 50 MB), pilih sasaran (orang tua/remaja), pratinjau, dan hapus.
+### Tenaga kesehatan (nakes) — desain Tenakes
+- **Dashboard**: rekap status baduta binaan (Indikasi stunting / Perlu perhatian / Sesuai acuan / Belum diukur), filter posyandu, prioritas pemantauan.
+- **Data baduta**: cari anak/orang tua, filter status, detail anak, grafik WHO, laporan gizi 7 hari vs AKG, rekomendasi gizi.
+- **Konsultasi**: jadwal video call/telepon — ubah, batalkan, selesaikan dengan catatan konsultasi.
+- **Pesan**: chat realtime dengan orang tua (nakes juga bisa memulai percakapan).
+- **Menu**: Data Baduta, Rekomendasi Gizi, Jadwal Kontrol, Video Edukasi (unggah video ke Reels), Antrian Panggilan, Ekspor Rekap (CSV/PDF), Keluar.
 - Akun baru mengunggah dokumen STR dan harus diverifikasi admin sebelum bisa dipakai.
 
 ### Admin
-- Memverifikasi pendaftaran nakes: membuka dokumen STR asli (tautan sementara 5 menit) lalu menekan Verifikasi.
+- Memverifikasi pendaftaran nakes: membuka dokumen STR asli (tautan sementara 5 menit) lalu menekan **Verifikasi** atau **Minta perbaikan** (dengan catatan).
 
 ### Umum
 - Daftar akun dan masuk.
@@ -204,7 +214,7 @@ Tambahkan `-Release` (atau `--dart-define=GROWELL_DEMO=false` pada `flutter run/
 2. Lokal: jalankan ulang `demo.ps1` (Supabase lokal membaca `.env` saat dinyalakan; bila sudah berjalan, `npx supabase@2.122.1 stop` lalu jalankan lagi).
 3. Cloud: `npx supabase@2.122.1 secrets set --env-file supabase/functions/.env` lalu `npx supabase@2.122.1 functions deploy`.
 
-Tanpa kunci, asisten & foto makanan tetap berjalan dengan jawaban berbasis aturan/simulasi dan menampilkan pemberitahuan.
+Tanpa kunci, asisten tetap berjalan dengan jawaban berbasis aturan dan menampilkan pemberitahuan.
 
 ### Push notification (Firebase) — opsional
 1. Buat proyek di https://console.firebase.google.com (gratis) → tambahkan aplikasi **Web** dan **Android** (package `id.growell.growell`).
@@ -238,6 +248,7 @@ Password semua akun: **`demo123`**.
 | Nakes | `irfan@demo.id` | Chat dengan Rani |
 | Nakes | `siti@demo.id`, `budi@demo.id`, `rina@demo.id` | Sudah terverifikasi, belum ada percakapan |
 | Nakes (belum terverifikasi) | `candra@demo.id` | Menunggu verifikasi STR |
+| Nakes (perlu perbaikan STR) | `dewi@demo.id` | Dokumen STR diminta diperbaiki admin |
 | Admin | `admin@demo.id` | Verifikasi STR nakes |
 
 Cara masuk:
@@ -291,8 +302,8 @@ Untuk pameran, tekan **F11** di Chrome agar tampil layar penuh.
 
 ```bash
 flutter analyze              # analisis kode
-flutter test                 # 120 uji aplikasi (berjalan pada mode lokal, tanpa Docker)
-npx supabase test db         # 45 uji hak akses RLS + kuis live di database (Supabase lokal harus berjalan)
+flutter test                 # 127 uji aplikasi (berjalan pada mode lokal, tanpa Docker)
+npx supabase test db         # 58 uji hak akses RLS + kuis live + jadwal/rekomendasi nakes di database (Supabase lokal harus berjalan)
 ```
 
 ---
@@ -312,11 +323,12 @@ lib/
 │  ├─ backend.dart        Akses Supabase: Auth, muat data, tulis data, Storage, Realtime
 │  ├─ quiz_engine.dart    Jalannya kuis (live lewat server, atau lawan bot)
 │  ├─ quiz_live.dart      RPC & Realtime kuis antar-perangkat
-│  ├─ ai.dart             Klien Edge Function AI (chat & foto makanan)
+│  ├─ ai.dart             Klien Edge Function AI (asisten chat gizi)
 │  └─ push.dart           Pendaftaran push notification (Firebase)
+├─ ui/nakes/              Tampilan tenaga kesehatan (desain Tenakes): dashboard, anak, jadwal, pesan, ekspor
 ├─ ui/                    Halaman per fitur (auth, beranda, pertumbuhan, gizi, edukasi/Reels, video nakes, kuis, konsultasi, nakes, admin, asisten)
 └─ util/                  Unduh berkas (PDF) di web, pemilih berkas (STR)
-assets/                   Logo dan gambar
+assets/                   Logo, gambar, font Inter (assets/fonts, SIL OFL)
 web/firebase-messaging-sw.js  Service worker push notification web
 supabase/
 ├─ config.toml            Konfigurasi Supabase (lokal; bagian Auth juga dipakai untuk cloud)
@@ -348,8 +360,8 @@ PRD.md                    Fitur yang masih simulasi & rencana menjadikannya live
 | Error versi paket saat `flutter pub get` | Pastikan Flutter ≥ 3.41 (`flutter upgrade`). |
 | Video nakes tidak bisa diputar / durasi tidak terbaca | Gunakan MP4 (H.264). Video HEVC dari sebagian iPhone belum didukung Chrome; ubah ke H.264 dulu. |
 | Unggah video ditolak | Pastikan akun nakes sudah terverifikasi, durasi ≤ 3 menit, dan ukuran ≤ 50 MB. |
-| Asisten/foto makanan menampilkan "AI belum dikonfigurasi" | Isi `NANOGPT_API_KEY` di `supabase/functions/.env`, lalu nyalakan ulang Supabase (lokal) atau `secrets set` + `functions deploy` (cloud). |
-| "Batas harian AI tercapai" | Kuota per pengguna: 40 chat & 15 foto per hari (ubah lewat `AI_CHAT_DAILY_LIMIT` / `AI_PHOTO_DAILY_LIMIT`). |
+| Asisten menampilkan "AI belum dikonfigurasi" | Isi `NANOGPT_API_KEY` di `supabase/functions/.env`, lalu nyalakan ulang Supabase (lokal) atau `secrets set` + `functions deploy` (cloud). |
+| "Batas harian AI tercapai" | Kuota per pengguna: 40 chat per hari (ubah lewat `AI_CHAT_DAILY_LIMIT`). |
 | Gabung ruang kuis: "Ruang … tidak ditemukan" | Pastikan kedua perangkat memakai database yang sama (keduanya `-Cloud`, atau keduanya lokal di laptop yang sama) dan kuis belum dimulai. |
 | Tidak ada push notification | Isi `firebase_config.json` & `FIREBASE_SERVICE_ACCOUNT`, izinkan notifikasi di browser/HP, lalu masuk ulang. |
 
@@ -381,6 +393,6 @@ Catatan paket gratis Supabase: database 500 MB, Storage 1 GB (± 20 video 50 MB)
 Rincian dan rencananya ada di [PRD.md](PRD.md) (fase 5–6):
 - Panggilan suara/video konsultasi masih simulasi (perlu layanan WebRTC).
 - Reels bawaan masih konten contoh; video nakes belum punya thumbnail otomatis, komentar, dan jumlah suka dari semua pengguna.
-- Estimasi tinggi/berat dari foto anak sengaja tidak dijadikan fitur ukur (tidak akurat secara medis).
+- Pencatatan lewat foto (makanan / tinggi-berat anak) dihapus di v0.7; semua data diinput manual.
 - Konten (artikel, aturan status, bank soal 40 soal) masih draf dan perlu ditinjau nakes.
 - Build iOS belum dicoba; APK masih ditandatangani kunci debug.

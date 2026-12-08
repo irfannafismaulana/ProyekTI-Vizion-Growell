@@ -58,20 +58,3 @@ StatusInfo statusOf(GrowthResult r) {
   if (waspada.isNotEmpty) return StatusInfo(GrowthStatus.waspada, waspada);
   return const StatusInfo(GrowthStatus.normal, []);
 }
-
-/// SIMULASI pengukuran dari foto. Prototype belum memiliki model AI, jadi angka
-/// diproyeksikan dari pengukuran terakhir: z-score TB/U dan BB/U dipertahankan
-/// lalu dikonversi ke umur sekarang memakai tabel WHO. Tanpa riwayat → median WHO.
-/// Hasil wajib diperiksa orang tua dan dapat dikoreksi sebelum disimpan.
-(double heightCm, double weightKg) simulatePhotoEstimate({
-  required Sex sex,
-  required int ageDaysNow,
-  GrowthResult? last,
-}) {
-  final days = ageDaysNow.clamp(0, maxAgeDays).toDouble();
-  final zh = last?.zHeightForAge ?? 0;
-  final zw = last?.zWeightForAge ?? 0;
-  final h = lmsFor(Indicator.heightForAge, sex, days).valueAt(zh);
-  final w = lmsFor(Indicator.weightForAge, sex, days).valueAt(zw);
-  return ((h * 10).round() / 10, (w * 10).round() / 10);
-}

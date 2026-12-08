@@ -543,50 +543,6 @@ Future<Uint8List> _pdf(ConsultNote n, AppUser doc, Child? child) async {
   return d.save();
 }
 
-// ================================================================ Tenaga kesehatan: kotak masuk
-class NakesInbox extends ConsumerWidget {
-  const NakesInbox({super.key});
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final me = ref.watch(currentUserProvider)!;
-    final users = ref.watch(usersProvider);
-    final threads = ref.watch(consultProvider).where((t) => t.doctorId == me.id).toList();
-    final notes = ref.watch(consultNotesProvider).where((n) => n.doctorId == me.id).toList();
-    return Column(children: [
-      const _CenteredHeader('Konsultasi Masuk'),
-      Expanded(
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
-          if (threads.isEmpty) const EmptyState(icon: Icons.inbox, text: 'Belum ada konsultasi dari orang tua.'),
-          for (final t in threads)
-            () {
-              final p = users.firstWhere((u) => u.id == t.parentId);
-              final waiting = t.messages.isNotEmpty && t.messages.last.senderId == t.parentId;
-              return GwCard(
-                onTap: () => context.push('/consult/${t.id}'),
-                child: Row(children: [
-                  const CircleAvatar(radius: 24, backgroundColor: Color(0xFFDBEAFE), child: Icon(Icons.family_restroom, color: brandBlue)),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
-                      Text(t.messages.isEmpty ? '-' : t.messages.last.text, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: textGray)),
-                    ]),
-                  ),
-                  waiting ? const StatusChip('Perlu dijawab', 2) : const StatusChip('Dijawab', 0),
-                ]),
-              );
-            }(),
-          if (notes.isNotEmpty) ...[
-            const SectionTitle('Catatan yang Anda tulis'),
-            for (final n in notes) ConsultNoteTile(note: n),
-          ],
-        ]),
-      ),
-    ]);
-  }
-}
-
 // ================================================================ Tenaga kesehatan: tulis catatan konsultasi
 class NakesNotePage extends ConsumerStatefulWidget {
   const NakesNotePage({super.key, required this.threadId});

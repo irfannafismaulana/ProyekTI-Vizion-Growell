@@ -1,20 +1,14 @@
-// GroWell — Edge Function "ai" (PRD F6 & F7).
+// GroWell — Edge Function "ai" (PRD F6: asisten gizi).
 // Menjembatani aplikasi ke NanoGPT (API kompatibel OpenAI). Kunci API hanya ada di sini
 // sebagai secret NANOGPT_API_KEY; aplikasi tidak pernah melihatnya.
+// v0.7: deteksi foto makanan dihapus (keputusan tim) — gizi & pertumbuhan diinput manual.
 //
 // POST { action: "chat", messages: [{role, content}], child?: {...} }        -> { reply }
-// POST { action: "food_photo", image: "data:image/jpeg;base64,...", foods: [{id, name}], child?: {...} }
-//                                                                              -> { items: [{food_id, grams, confidence}], note }
 import { adminClient, callerOf, cors, fail, json } from "../_shared/common.ts";
 
 const BASE_URL = Deno.env.get("NANOGPT_BASE_URL") ?? "https://api.nano-gpt.com/api/subscription/v1";
 const CHAT_MODEL = Deno.env.get("NANOGPT_CHAT_MODEL") ?? "deepseek/deepseek-v4-flash-latest";
-const VISION_MODEL = Deno.env.get("NANOGPT_VISION_MODEL") ?? CHAT_MODEL;
-const LIMITS: Record<string, number> = {
-  chat: Number(Deno.env.get("AI_CHAT_DAILY_LIMIT") ?? 40),
-  food_photo: Number(Deno.env.get("AI_PHOTO_DAILY_LIMIT") ?? 15),
-};
-const MAX_IMAGE_CHARS = 6_000_000; // ± 4,5 MB gambar base64
+const CHAT_LIMIT = Number(Deno.env.get("AI_CHAT_DAILY_LIMIT") ?? 40);
 
 type Child = { name?: string; age_months?: number; sex?: string; status?: string };
 
@@ -85,13 +79,6 @@ function plainText(s: string): string {
     .trim();
 }
 
-function firstJsonObject(s: string): Record<string, unknown> {
-  const cleaned = s.replace(/```json|```/g, "");
-  const start = cleaned.indexOf("{"), end = cleaned.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new HttpError(502, "bad_output", "Jawaban AI tidak terbaca. Coba foto lain.");
-  return JSON.parse(cleaned.slice(start, end + 1));
-}
-
 async function chat(body: Record<string, unknown>): Promise<Response> {
   const raw = Array.isArray(body.messages) ? body.messages : [];
   const messages = raw
@@ -110,45 +97,6 @@ async function chat(body: Record<string, unknown>): Promise<Response> {
   return json({ reply: plainText(reply), model: CHAT_MODEL });
 }
 
-async function foodPhoto(body: Record<string, unknown>): Promise<Response> {
-  const image = typeof body.image === "string" ? body.image : "";
-  if (!/^data:image\/(jpeg|png|webp);base64,/.test(image)) return fail(400, "bad_request", "Format foto harus JPG, PNG, atau WEBP.");
-  if (image.length > MAX_IMAGE_CHARS) return fail(413, "too_large", "Foto terlalu besar. Gunakan foto maks. 4 MB.");
-  const foods = (Array.isArray(body.foods) ? body.foods : [])
-    .filter((f): f is { id: string; name: string } => !!f && typeof f.id === "string" && typeof f.name === "string")
-    .slice(0, 300);
-  if (foods.length === 0) return fail(400, "bad_request", "Daftar makanan kosong.");
-  const ids = new Set(foods.map((f) => f.id));
-  const list = foods.map((f) => `${f.id}: ${f.name}`).join("\n");
-
-  const prompt = `Foto ini adalah makanan yang akan dimakan anak. ${childContext(body.child)}
-Kenali setiap makanan yang terlihat dan perkirakan beratnya (gram, porsi yang terlihat di foto).
-Pilih HANYA dari daftar berikut (format "id: nama"); bila tidak ada yang cocok, pilih yang paling mirip atau lewati:
-${list}
-
-Balas HANYA JSON dengan format:
-{"items":[{"food_id":"<id dari daftar>","grams":<angka>,"confidence":<0..1>}],"note":"<catatan singkat bahasa Indonesia, mis. saran menambah protein hewani>"}
-Jika foto bukan makanan, kembalikan {"items":[],"note":"Foto tidak tampak seperti makanan."}`;
-
-  const out = await nano(
-    VISION_MODEL,
-    [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: image } }] }],
-    { response_format: { type: "json_object" } },
-  );
-  const parsed = firstJsonObject(out);
-  const items = (Array.isArray(parsed.items) ? parsed.items : [])
-    .filter((i): i is { food_id: string; grams: number; confidence?: number } =>
-      !!i && typeof i === "object" && ids.has(String((i as { food_id?: unknown }).food_id)))
-    .map((i) => ({
-      food_id: String(i.food_id),
-      grams: Math.round(Math.max(5, Math.min(500, Number(i.grams) || 30))),
-      confidence: Math.max(0, Math.min(1, Number(i.confidence ?? 0.5))),
-    }))
-    .slice(0, 12);
-  const note = typeof parsed.note === "string" ? plainText(parsed.note).slice(0, 300) : "";
-  return json({ items, note, model: VISION_MODEL });
-}
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return fail(405, "method", "Gunakan POST.");
@@ -159,15 +107,14 @@ Deno.serve(async (req) => {
     if (me.role !== "parent") return fail(403, "forbidden", "Fitur AI gizi hanya untuk akun orang tua.");
 
     const body = await req.json().catch(() => ({})) as Record<string, unknown>;
-    const action = body.action === "food_photo" ? "food_photo" : body.action === "chat" ? "chat" : null;
-    if (!action) return fail(400, "bad_request", "action harus 'chat' atau 'food_photo'.");
+    if (body.action !== "chat") return fail(400, "bad_request", "action harus 'chat'.");
     if (!Deno.env.get("NANOGPT_API_KEY")) return fail(503, "not_configured", "AI belum dikonfigurasi di server (NANOGPT_API_KEY).");
 
-    const { data: ok, error } = await admin.rpc("ai_take_quota", { p_user: me.id, p_kind: action, p_limit: LIMITS[action] });
+    const { data: ok, error } = await admin.rpc("ai_take_quota", { p_user: me.id, p_kind: "chat", p_limit: CHAT_LIMIT });
     if (error) throw error;
-    if (!ok) return fail(429, "quota", `Batas harian AI tercapai (${LIMITS[action]} per hari). Coba lagi besok.`);
+    if (!ok) return fail(429, "quota", `Batas harian AI tercapai (${CHAT_LIMIT} per hari). Coba lagi besok.`);
 
-    return action === "chat" ? await chat(body) : await foodPhoto(body);
+    return await chat(body);
   } catch (e) {
     if (e instanceof HttpError) return fail(e.status, e.code, e.message);
     console.error(e);

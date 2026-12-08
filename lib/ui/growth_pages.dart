@@ -1,18 +1,14 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 
-import '../config.dart';
 import '../core/status.dart';
 import '../core/zscore.dart';
 import '../models.dart';
 import '../state/providers.dart';
-import '../util/files.dart';
 import 'common.dart';
 
 // ---------------------------------------------------------------- Ringkasan di Beranda
@@ -220,198 +216,6 @@ class _GrowthDetail extends ConsumerWidget {
         }),
       ]),
     );
-  }
-}
-
-// ---------------------------------------------------------------- Foto anak untuk pemantauan (simulasi AI)
-void showChildPhotoDialog(BuildContext context, Child child) {
-  showBlueDialog<void>(context, title: 'Foto Anak untuk Pemantauan', builder: (c) => _ChildPhotoFlow(child: child));
-}
-
-enum _PhotoStep { capture, processing, result }
-
-class _ChildPhotoFlow extends ConsumerStatefulWidget {
-  const _ChildPhotoFlow({required this.child});
-  final Child child;
-  @override
-  ConsumerState<_ChildPhotoFlow> createState() => _ChildPhotoFlowState();
-}
-
-class _ChildPhotoFlowState extends ConsumerState<_ChildPhotoFlow> {
-  _PhotoStep _step = _PhotoStep.capture;
-  Uint8List? _photo;
-  final _h = TextEditingController();
-  final _w = TextEditingController();
-
-  String _mime = 'image/jpeg';
-  bool _saving = false;
-
-  Future<void> _pick(ImageSource source) async {
-    try {
-      final x = await ImagePicker().pickImage(source: source, maxWidth: 1024, maxHeight: 1024, imageQuality: 80);
-      if (x == null) return;
-      _photo = await x.readAsBytes();
-      _mime = x.mimeType ?? mimeOfImage(x.name) ?? 'image/jpeg';
-      _analyze();
-    } catch (e) {
-      if (mounted) showError(context, ArgumentError('Kamera/galeri tidak dapat dibuka di perangkat ini.'));
-    }
-  }
-
-  Future<void> _analyze() async {
-    setState(() => _step = _PhotoStep.processing);
-    await Future<void>.delayed(const Duration(milliseconds: 1800));
-    if (!mounted) return;
-    final last = ref.read(childMeasurementsProvider(widget.child.id)).lastOrNull;
-    final (h, w) = simulatePhotoEstimate(sex: widget.child.sex, ageDaysNow: widget.child.ageDays, last: last?.result);
-    _h.text = fmtNum(h);
-    _w.text = fmtNum(w);
-    setState(() => _step = _PhotoStep.result);
-  }
-
-  Future<void> _save() async {
-    final h = parseNum(_h.text), w = parseNum(_w.text);
-    if (h == null || w == null) return showError(context, ArgumentError('Isi tinggi dan berat badan dengan angka, contoh 62,5.'));
-    if (_saving) return;
-    setState(() => _saving = true);
-    try {
-      // PRD F3: foto anak disimpan sebagai catatan (bucket privat).
-      String? path;
-      final photo = _photo;
-      if (photo != null) {
-        try {
-          path = await ref.read(foodLogProvider.notifier).uploadPhoto(childId: widget.child.id, kind: 'growth', bytes: photo, mime: _mime);
-        } catch (_) {
-          path = null; // pengukuran tetap disimpan walau foto gagal diunggah
-        }
-      }
-      if (!mounted) return;
-      final m = ref
-          .read(measurementsProvider.notifier)
-          .add(child: widget.child, date: DateTime.now(), weightKg: w, heightCm: h, source: 'foto_simulasi', photoPath: path);
-      Navigator.pop(context);
-      final s = statusOf(m.result).status;
-      showInfo(context, 'Data ${widget.child.name} tersimpan. Status: ${s.label}.');
-    } on RangeError {
-      showError(context, ArgumentError('Umur anak di luar cakupan pemantauan 0–24 bulan.'));
-    } catch (e) {
-      showError(context, e);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-      child: switch (_step) {
-        _PhotoStep.capture => _capture(),
-        _PhotoStep.processing => const Padding(
-            padding: EdgeInsets.symmetric(vertical: 60),
-            child: Column(children: [
-              SizedBox(width: 44, height: 44, child: CircularProgressIndicator(strokeWidth: 4, color: Color(0xFF1E3A5F))),
-              SizedBox(height: 40),
-              Text('Memproses dengan AI...', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: textDark)),
-              SizedBox(height: 12),
-              Text('Menganalisis tinggi dan berat badan anak', style: TextStyle(color: Color(0xFF4B5563), fontSize: 15)),
-            ]),
-          ),
-        _PhotoStep.result => _result(),
-      },
-    );
-  }
-
-  Widget _capture() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Ambil Foto Anak', textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: textDark)),
-        const SizedBox(height: 6),
-        const Text('Pastikan anak berdiri tegak dan seluruh tubuh terlihat dalam frame',
-            textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF4B5563), fontSize: 14.5)),
-        const SizedBox(height: 20),
-        Container(
-          height: 250,
-          decoration: BoxDecoration(color: const Color(0xFFE5E7EB), borderRadius: BorderRadius.circular(22)),
-          child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(Icons.photo_camera_outlined, size: 64, color: Color(0xFF9CA3AF)),
-            SizedBox(height: 14),
-            Text('Kamera akan aktif di sini', style: TextStyle(color: Color(0xFF4B5563), fontSize: 16)),
-          ]),
-        ),
-        const SizedBox(height: 18),
-        const TipsBox(title: 'Tips Foto Terbaik:', items: [
-          'Gunakan pencahayaan yang cukup',
-          'Posisikan kamera setinggi dada anak',
-          'Jaga jarak 1-2 meter dari anak',
-          'Pastikan latar belakang polos',
-        ]),
-        const SizedBox(height: 18),
-        Row(children: [
-          Expanded(child: PrimaryButton('Ambil Foto', icon: Icons.photo_camera_outlined, onPressed: () => _pick(ImageSource.camera))),
-          const SizedBox(width: 12),
-          Expanded(child: SecondaryButton('Pilih Galeri', icon: Icons.upload_outlined, onPressed: () => _pick(ImageSource.gallery))),
-        ]),
-        const SizedBox(height: 6),
-        if (ref.watch(showDemoProvider)) TextButton(onPressed: _analyze, child: const Text('Coba tanpa foto (demo)')),
-      ]);
-
-  Widget _result() {
-    Widget metric(String label, TextEditingController c, String unit, IconData icon, Color fg, Color bg, Color iconBg) => Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18)),
-          child: Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label, style: const TextStyle(color: Color(0xFF4B5563), fontSize: 14.5)),
-                Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                  IntrinsicWidth(
-                    child: TextField(
-                      controller: c,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      style: TextStyle(color: fg, fontSize: 30, fontWeight: FontWeight.w800),
-                      decoration: const InputDecoration(isDense: true, border: InputBorder.none, contentPadding: EdgeInsets.zero),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(unit, style: TextStyle(color: fg, fontSize: 30, fontWeight: FontWeight.w800)),
-                  const SizedBox(width: 8),
-                  Icon(Icons.edit, size: 16, color: fg.withValues(alpha: 0.6)),
-                ]),
-              ]),
-            ),
-            CircleAvatar(radius: 28, backgroundColor: iconBg, child: Icon(icon, color: fg, size: 28)),
-          ]),
-        );
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Center(
-        child: CircleAvatar(radius: 32, backgroundColor: Color(0xFFDCFCE7), child: Icon(Icons.check, color: Color(0xFF16A34A), size: 36)),
-      ),
-      const SizedBox(height: 16),
-      const Text('Pengukuran Berhasil!', textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: textDark)),
-      const SizedBox(height: 6),
-      Text('Berikut hasil estimasi AI untuk\n${widget.child.name}',
-          textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF4B5563), fontSize: 15)),
-      const SizedBox(height: 16),
-      if (_photo != null)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.memory(_photo!, height: 120, fit: BoxFit.cover)),
-        ),
-      metric('Tinggi Badan', _h, 'cm', Icons.arrow_upward, const Color(0xFF1D5BF6), const Color(0xFFEEF4FF), const Color(0xFFDBEAFE)),
-      metric('Berat Badan', _w, 'kg', Icons.balance, const Color(0xFF16A34A), const Color(0xFFEFFBF2), const Color(0xFFDCFCE7)),
-      const SizedBox(height: 4),
-      const NoteBox(
-        'Angka ini BUKAN hasil ukur: tinggi/berat tidak dapat diukur akurat dari foto biasa, jadi angka diproyeksikan dari '
-        'tren pengukuran sebelumnya. Ketuk angka dan ganti dengan hasil timbang/ukur posyandu sebelum menyimpan. '
-        'Foto disimpan sebagai catatan.',
-      ),
-      const SizedBox(height: 20),
-      Row(children: [
-        Expanded(child: SecondaryButton('Batal', onPressed: () => Navigator.pop(context))),
-        const SizedBox(width: 12),
-        Expanded(child: PrimaryButton(_saving ? 'Menyimpan…' : 'Simpan Data', onPressed: _saving ? null : _save)),
-      ]),
-    ]);
   }
 }
 
@@ -993,14 +797,6 @@ class _AddMeasurementPageState extends ConsumerState<AddMeasurementPage> {
         ),
         const SizedBox(height: 24),
         PrimaryButton('Simpan Data', onPressed: _save),
-        const SizedBox(height: 4),
-        Center(
-          child: TextButton.icon(
-            onPressed: () => showChildPhotoDialog(context, child),
-            icon: const Icon(Icons.photo_camera_outlined),
-            label: const Text('Pakai foto anak (simulasi AI)'),
-          ),
-        ),
         const SizedBox(height: 4),
         const Text('Z-score dihitung dengan tabel WHO Child Growth Standards (Permenkes 2/2020).',
             style: TextStyle(fontSize: 12, color: textGray)),

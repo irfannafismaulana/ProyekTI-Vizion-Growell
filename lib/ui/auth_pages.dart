@@ -8,6 +8,7 @@ import '../models.dart';
 import '../state/providers.dart';
 import '../util/files.dart';
 import 'common.dart';
+import 'nakes/nakes_ui.dart' as nk;
 
 final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -484,7 +485,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
   }
 }
 
-// ---------------------------------------------------------------- Menunggu verifikasi STR
+// ---------------------------------------------------------------- Menunggu verifikasi / perbaikan STR (desain Tenakes)
 class PendingVerificationPage extends ConsumerStatefulWidget {
   const PendingVerificationPage({super.key});
   @override
@@ -502,9 +503,9 @@ class _PendingVerificationPageState extends ConsumerState<PendingVerificationPag
       if (f == null) return;
       setState(() => _busy = true);
       await ref.read(usersProvider.notifier).uploadStrDocument(me: me, file: f);
-      if (mounted) showInfo(context, 'Dokumen STR terunggah. Admin akan memeriksanya.');
+      if (mounted) nk.toast(context, 'Dokumen STR terunggah. Admin akan memeriksanya.');
     } catch (e) {
-      if (mounted) showError(context, ArgumentError(e is ArgumentError ? '${e.message}' : describeBackendError(e)));
+      if (mounted) nk.toast(context, nk.errorText(e), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -513,49 +514,40 @@ class _PendingVerificationPageState extends ConsumerState<PendingVerificationPag
   @override
   Widget build(BuildContext context) {
     final u = ref.watch(currentUserProvider);
+    final revision = u?.strStatus == 'revision';
     final hasDoc = u?.strDocumentPath != null;
-    return Scaffold(
-      backgroundColor: const Color(0xFFEFF5FF),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: GwCard(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
-            child: Column(children: [
-              const AppLogo(height: 130),
-              const SizedBox(height: 18),
-              const Text('Menunggu verifikasi STR',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: textDark), textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              Text(
-                'Akun ${u?.name ?? ''} (STR ${u?.strNumber ?? '-'}) sedang diverifikasi admin. '
-                'Dashboard monitoring dan layanan konsultasi aktif setelah verifikasi selesai.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: textGray, fontSize: 15, height: 1.4),
-              ),
-              const SizedBox(height: 14),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(hasDoc ? Icons.check_circle : Icons.error_outline, color: hasDoc ? Colors.green : Colors.orange, size: 18),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(hasDoc ? 'Dokumen STR sudah diunggah' : 'Dokumen STR belum diunggah',
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
-                ),
-              ]),
-              TextButton.icon(
-                onPressed: _busy ? null : _upload,
-                icon: const Icon(Icons.upload_file),
-                label: Text(_busy ? 'Mengunggah...' : (hasDoc ? 'Ganti dokumen STR' : 'Unggah dokumen STR')),
-              ),
-              if (ref.watch(showDemoProvider))
-                const Text('Demo: keluar lalu masuk sebagai Admin untuk memverifikasi akun ini.',
-                    textAlign: TextAlign.center, style: TextStyle(color: textGray, fontSize: 12)),
-              const SizedBox(height: 22),
-              PrimaryButton('Keluar', onPressed: () => ref.read(sessionProvider.notifier).logout()),
-            ]),
-          ),
+    return nk.NakesPage(
+      title: revision ? 'Perbaiki dokumen STR' : 'Menunggu verifikasi',
+      subtitle: 'Status aktivasi akun',
+      children: [
+        nk.Panel(
+          color: revision ? const Color(0xFFFFF0F0) : nk.NakesColors.lightBlue,
+          children: [
+            Text(
+              revision ? 'Dokumen perlu diperbaiki' : (hasDoc ? 'Dokumen diterima' : 'Dokumen STR belum diunggah'),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: revision ? nk.NakesColors.red : nk.NakesColors.blue),
+            ),
+            Text(revision
+                ? (u?.strReviewNote ?? '')
+                : 'Admin sedang meninjau STR ${u?.strNumber ?? '-'} atas nama ${u?.name ?? ''}. '
+                    'Dashboard dan konsultasi tersedia setelah admin menyetujui STR.'),
+          ],
         ),
-      ),
+        nk.Panel(children: [
+          const nk.Label('Dokumen STR'),
+          Text(hasDoc ? u!.strDocumentPath!.split('/').last : 'Belum ada berkas'),
+          const Text('PDF/JPG/PNG maksimal 5 MB. Hanya Anda dan admin yang dapat melihat dokumen ini.',
+              style: TextStyle(fontSize: 12, color: nk.NakesColors.muted)),
+        ]),
+        nk.ActionButton(
+          _busy ? 'Mengunggah…' : (revision ? 'Perbaiki pengajuan' : (hasDoc ? 'Ganti dokumen STR' : 'Unggah dokumen STR')),
+          _busy ? null : _upload,
+        ),
+        if (ref.watch(showDemoProvider))
+          const Text('Demo: keluar lalu masuk sebagai Admin untuk memverifikasi atau meminta perbaikan.',
+              style: TextStyle(fontSize: 12, color: nk.NakesColors.muted)),
+        nk.ActionButton('Keluar', () => ref.read(sessionProvider.notifier).logout(), secondary: true),
+      ],
     );
   }
 }
