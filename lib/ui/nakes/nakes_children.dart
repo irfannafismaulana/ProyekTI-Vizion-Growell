@@ -6,6 +6,8 @@ import '../../models.dart';
 import '../../state/providers.dart';
 import '../common.dart' show fmtNum, fmtAge;
 import '../growth_pages.dart' show GrowthPage;
+import '../theme/theme.dart';
+import '../widgets/avatar.dart';
 import 'nakes_comm.dart';
 import 'nakes_data.dart';
 import 'nakes_ui.dart';
@@ -15,13 +17,30 @@ class ChildTile extends StatelessWidget {
   const ChildTile({super.key, required this.row});
   final ChildRow row;
   @override
-  Widget build(BuildContext context) => Panel(children: [
-        Text(row.child.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        Text('${fmtAge(row.child.ageDays)} • ${row.parentName} • ${row.child.posyandu}',
-            style: const TextStyle(fontSize: 12, color: NakesColors.muted)),
-        StatusText(row.status),
-        ActionButton('Lihat detail', () => openPage(context, ChildDetail(childId: row.child.id)), secondary: true),
-      ]);
+  Widget build(BuildContext context) => Panel(
+    children: [
+      Row(
+        children: [
+          ChildAvatar(child: row.child, size: 44),
+          const SizedBox(width: GwSpace.s3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(row.child.name, style: GwText.titleS),
+                Text(
+                  '${fmtAge(row.child.ageDays)} • ${row.parentName} • ${row.child.posyandu}',
+                  style: GwText.caption.copyWith(color: NakesColors.muted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      StatusText(row.status),
+      ActionButton('Lihat detail', () => openPage(context, ChildDetail(childId: row.child.id)), secondary: true),
+    ],
+  );
 }
 
 class ChildrenPage extends ConsumerStatefulWidget {
@@ -38,9 +57,11 @@ class _ChildrenPageState extends ConsumerState<ChildrenPage> {
     final p = ref.watch(nakesPosyanduProvider);
     final rows = ref
         .watch(nakesRowsProvider)
-        .where((r) =>
-            '${r.child.name} ${r.parentName}'.toLowerCase().contains(_query.toLowerCase()) &&
-            (_status == 'Semua status' || r.status == _status))
+        .where(
+          (r) =>
+              '${r.child.name} ${r.parentName}'.toLowerCase().contains(_query.toLowerCase()) &&
+              (_status == 'Semua status' || r.status == _status),
+        )
         .toList();
     return NakesPage(
       title: 'Baduta binaan',
@@ -80,34 +101,58 @@ class ChildDetail extends ConsumerWidget {
       subtitle: 'Binaan / detail anak',
       back: true,
       children: [
-        Text('${fmtAge(r.child.ageDays)} • ${r.status}', style: TextStyle(color: nakesStatusColor(r.status), fontWeight: FontWeight.w600)),
-        Panel(children: [
-          Text('Orang tua: ${r.parentName}'),
-          Text('${r.child.posyandu} • ${r.child.region}'),
-          Label(m == null ? 'Belum ada pengukuran' : 'Pengukuran terakhir • ${dateLabel(m.date)}'),
-        ]),
-        Panel(children: [
-          Text(
-            m == null ? 'Belum ada pengukuran' : '${fmtNum(m.weightKg)} kg        ${fmtNum(m.heightCm)} cm',
-            style: const TextStyle(fontSize: 24, color: NakesColors.blue, fontWeight: FontWeight.bold),
-          ),
-          if (m != null) const Label('Berat badan              Panjang badan'),
-          if (m != null)
-            Text('TB/U ${m.result.zHeightForAge.toStringAsFixed(2)} SD • BB/U ${m.result.zWeightForAge.toStringAsFixed(2)} SD',
-                style: const TextStyle(fontSize: 12, color: NakesColors.muted)),
-        ]),
+        Row(
+          children: [
+            ChildAvatar(child: r.child, size: 64),
+            const SizedBox(width: GwSpace.s4),
+            Expanded(
+              child: Text('${fmtAge(r.child.ageDays)} • ${r.status}', style: GwText.label.copyWith(color: nakesStatusColor(r.status))),
+            ),
+          ],
+        ),
+        Panel(
+          children: [
+            Text('Orang tua: ${r.parentName}'),
+            Text('${r.child.posyandu} • ${r.child.region}'),
+            Label(m == null ? 'Belum ada pengukuran' : 'Pengukuran terakhir • ${dateLabel(m.date)}'),
+          ],
+        ),
+        Panel(
+          children: [
+            Text(
+              m == null ? 'Belum ada pengukuran' : '${fmtNum(m.weightKg)} kg        ${fmtNum(m.heightCm)} cm',
+              style: GwText.titleL.copyWith(color: NakesColors.brand),
+            ),
+            if (m != null) const Label('Berat badan              Panjang badan'),
+            if (m != null)
+              Text(
+                'TB/U ${m.result.zHeightForAge.toStringAsFixed(2)} SD • BB/U ${m.result.zWeightForAge.toStringAsFixed(2)} SD',
+                style: GwText.caption.copyWith(color: NakesColors.muted),
+              ),
+          ],
+        ),
         if (next != null)
-          Panel(color: NakesColors.lightBlue, children: [
-            const Label('Jadwal berikutnya'),
-            Text('${next.kind.label} • ${dateLabel(next.date)} • ${timeLabel(next.date)}', style: const TextStyle(fontWeight: FontWeight.w600)),
-          ]),
+          Panel(
+            color: NakesColors.brandSoft,
+            children: [
+              const Label('Jadwal berikutnya'),
+              Text(
+                '${next.kind.label} • ${dateLabel(next.date)} • ${timeLabel(next.date)}',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
         if (rec != null)
-          Panel(children: [
-            Label('Rekomendasi terakhir • ${dateLabel(rec.date)}'),
-            Text(rec.body, maxLines: 3, overflow: TextOverflow.ellipsis),
-          ]),
-        const Text('Status dihitung dari z-score WHO; indikator risiko tetap perlu ditinjau tenaga kesehatan.',
-            style: TextStyle(fontSize: 12, color: NakesColors.muted)),
+          Panel(
+            children: [
+              Label('Rekomendasi terakhir • ${dateLabel(rec.date)}'),
+              Text(rec.body, maxLines: 3, overflow: TextOverflow.ellipsis),
+            ],
+          ),
+        Text(
+          'Status dihitung dari z-score WHO; indikator risiko tetap perlu ditinjau tenaga kesehatan.',
+          style: GwText.caption.copyWith(color: NakesColors.muted),
+        ),
         ActionButton('Grafik pertumbuhan', () => openPage(context, GrowthPage(childId: childId, readOnly: true)), secondary: true),
         ActionButton('Laporan gizi harian', () => openPage(context, NakesNutritionPage(childId: childId)), secondary: true),
         ActionButton('Rekomendasi gizi', () => openPage(context, RecommendationPage(childId: childId)), secondary: true),
@@ -142,16 +187,18 @@ class NakesNutritionPage extends ConsumerWidget {
           () {
             final entries = log.where((e) => sameDay(e.date, d)).toList();
             final t = totalOf(entries);
-            return Panel(children: [
-              Text(dateLabel(d), style: const TextStyle(fontWeight: FontWeight.bold)),
-              if (entries.isEmpty)
-                const Text('Belum ada catatan makan.', style: TextStyle(color: NakesColors.muted))
-              else ...[
-                Text('${t.kcal.round()} kkal • Protein ${fmtNum(t.protein)} g'),
-                Text('Karbohidrat ${fmtNum(t.carb)} g • Lemak ${fmtNum(t.fat)} g'),
-                Label('${entries.length} item tercatat'),
+            return Panel(
+              children: [
+                Text(dateLabel(d), style: const TextStyle(fontWeight: FontWeight.bold)),
+                if (entries.isEmpty)
+                  const Text('Belum ada catatan makan.', style: TextStyle(color: NakesColors.muted))
+                else ...[
+                  Text('${t.kcal.round()} kkal • Protein ${fmtNum(t.protein)} g'),
+                  Text('Karbohidrat ${fmtNum(t.carb)} g • Lemak ${fmtNum(t.fat)} g'),
+                  Label('${entries.length} item tercatat'),
+                ],
               ],
-            ]);
+            );
           }(),
         ActionButton('Grafik pertumbuhan', () => openPage(context, GrowthPage(childId: childId, readOnly: true)), secondary: true),
         ActionButton('Rekomendasi gizi', () => openPage(context, RecommendationPage(childId: childId))),
@@ -174,11 +221,14 @@ class RecommendationIndexPage extends ConsumerWidget {
         for (final r in rows)
           () {
             final rec = ref.watch(latestRecommendationProvider(r.child.id));
-            return Panel(onTap: () => openPage(context, RecommendationPage(childId: r.child.id)), children: [
-              Text(r.child.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              StatusText(r.status),
-              Label(rec == null ? 'Belum ada rekomendasi' : 'Terakhir ${dateLabel(rec.date)}'),
-            ]);
+            return Panel(
+              onTap: () => openPage(context, RecommendationPage(childId: r.child.id)),
+              children: [
+                Text(r.child.name, style: GwText.titleS),
+                StatusText(r.status),
+                Label(rec == null ? 'Belum ada rekomendasi' : 'Terakhir ${dateLabel(rec.date)}'),
+              ],
+            );
           }(),
       ],
     );
@@ -223,15 +273,16 @@ class _RecommendationPageState extends ConsumerState<RecommendationPage> {
       back: true,
       children: [
         const Label('Catatan untuk orang tua'),
-        TextField(controller: _text, maxLines: 5, decoration: const InputDecoration(hintText: 'Tulis rekomendasi setelah peninjauan')),
+        TextField(
+          controller: _text,
+          maxLines: 5,
+          decoration: const InputDecoration(hintText: 'Tulis rekomendasi setelah peninjauan'),
+        ),
         ActionButton('Simpan rekomendasi', _save),
         if (r != null) ActionButton('Bahas lewat pesan', () => openChatWithParent(context, ref, r.child), secondary: true),
         if (history.isNotEmpty) const Label('Riwayat rekomendasi'),
         for (final h in history)
-          Panel(children: [
-            Text(h.body),
-            Label('${dateLabel(h.date)} • ${users[h.doctorId] ?? 'Tenaga kesehatan'}'),
-          ]),
+          Panel(children: [Text(h.body), Label('${dateLabel(h.date)} • ${users[h.doctorId] ?? 'Tenaga kesehatan'}')]),
       ],
     );
   }

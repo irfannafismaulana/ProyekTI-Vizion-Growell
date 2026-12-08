@@ -1,16 +1,25 @@
-# GroWell
+# Growell
 
-**GroWell** adalah aplikasi pendamping tumbuh kembang **baduta (anak usia 0–24 bulan)** untuk mendukung pencegahan stunting. Aplikasi menghubungkan tiga kelompok pengguna, yaitu **orang tua**, **remaja**, dan **tenaga kesehatan (nakes)**, ditambah **admin** yang memverifikasi nakes.
+**Growell** adalah aplikasi pendamping tumbuh kembang **baduta (anak usia 0–24 bulan)** untuk mendukung pencegahan stunting. Aplikasi menghubungkan tiga kelompok pengguna, yaitu **orang tua**, **remaja**, dan **tenaga kesehatan (nakes)**, ditambah **admin** yang memverifikasi nakes.
 
-Versi ini adalah **v0.7**:
+Versi ini adalah **v0.8**:
 - Tampilan mengikuti desain Figma.
 - Dibuat dengan **Flutter** (web + Android).
 - Data disimpan di **Supabase (PostgreSQL)**, baik di laptop sendiri lewat Docker maupun **online** (Supabase cloud).
 
 Daftar fitur yang masih simulasi dan rencana menjadikannya live ada di **[PRD.md](PRD.md)**.
 
+**Baru di v0.8** (gabungan redesain v2 Irfan + fitur v0.7):
+- **Satu tema untuk seluruh aplikasi**: teal `#1A7A72`, latar sage, font Plus Jakarta Sans, logo tunas baru (aturan di [docs/ATURAN_UI.md](docs/ATURAN_UI.md)). Layar tenaga kesehatan, kuis, konsultasi, resep, dan artikel ikut teal — tidak ada lagi warna biru lama.
+- **Fitur v0.7 masuk ke UI v2**: UI nakes Tenakes (dashboard, jadwal kontrol/video/telepon, rekomendasi gizi, ekspor CSV/PDF, revisi STR) kini memakai token v2; kartu **Rekomendasi gizi** dan detail jadwal (jam, tempat) tampil di beranda orang tua.
+- **Foto profil**: orang tua, remaja, dan nakes memasang foto sendiri; orang tua memasang **foto tiap anak**. Foto nakes tampil di Konsultasi, chat, dan rekomendasi; foto anak tampil di beranda dan dashboard nakes. Disimpan di bucket privat `avatars` (hanya pemilik, orang tua, dan nakes terverifikasi yang bisa melihat).
+- **Beranda orang tua**: foto orang tua + sapaan ("Selamat pagi") + nama, lalu kartu anak dengan foto (ketuk untuk ganti foto / ganti anak).
+- **Halaman Pengaturan** (tab Profil orang tua/remaja/admin, menu nakes, atau ketuk foto di kepala halaman): foto & data diri, data anak, **ganti kata sandi**, pengingat jadwal, privasi, tentang, keluar.
+- Teks "simulasi", "contoh fiktif", dan label "Draf" dihapus dari tampilan (tombol akun demo di login tetap ada untuk demo).
+- Migrasi baru: `20261210000001_foto_profil_v08.sql`.
+
 **Baru di v0.7:**
-- **Tampilan tenaga kesehatan baru** mengikuti desain Figma *GROWELL DASHBOARD TENAKES* (dari proyek `growell_frontend`): tab **Dashboard / Konsultasi / Pesan / Menu**, warna #155DFC, font Inter — kini tersambung ke database sungguhan.
+- **Tampilan tenaga kesehatan baru** mengikuti desain Figma *GROWELL DASHBOARD TENAKES* (dari proyek `growell_frontend`): tab **Dashboard / Konsultasi / Pesan / Menu** — kini tersambung ke database sungguhan.
   - Dashboard: total anak, **Indikasi stunting**, **Perlu perhatian**, **Sesuai acuan**, belum diukur (dihitung dari z-score WHO), filter posyandu, cari anak/orang tua.
   - **Jadwal konsultasi video call / telepon** dan **jadwal kontrol**: pilih tanggal & jam, tidak boleh waktu lewat, jeda minimal 30 menit, ubah, batalkan, **selesaikan sesi dengan catatan**.
   - **Rekomendasi gizi** per anak — tampil di beranda orang tua.
@@ -328,7 +337,7 @@ lib/
 ├─ ui/nakes/              Tampilan tenaga kesehatan (desain Tenakes): dashboard, anak, jadwal, pesan, ekspor
 ├─ ui/                    Halaman per fitur (auth, beranda, pertumbuhan, gizi, edukasi/Reels, video nakes, kuis, konsultasi, nakes, admin, asisten)
 └─ util/                  Unduh berkas (PDF) di web, pemilih berkas (STR)
-assets/                   Logo, gambar, font Inter (assets/fonts, SIL OFL)
+assets/                   Logo, gambar, font Plus Jakarta Sans (assets/fonts, SIL OFL)
 web/firebase-messaging-sw.js  Service worker push notification web
 supabase/
 ├─ config.toml            Konfigurasi Supabase (lokal; bagian Auth juga dipakai untuk cloud)

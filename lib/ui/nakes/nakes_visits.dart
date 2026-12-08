@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models.dart';
 import '../../state/providers.dart';
+import '../theme/theme.dart';
 import 'nakes_comm.dart';
 import 'nakes_data.dart';
 import 'nakes_ui.dart';
@@ -44,47 +45,57 @@ class _VisitListState extends ConsumerState<VisitList> {
   Widget build(BuildContext context) {
     final me = ref.watch(currentUserProvider)!;
     final names = {for (final c in ref.watch(childrenProvider)) c.id: c.name};
-    final items = ref
-        .watch(appointmentsProvider)
-        .where((v) =>
-            v.doctorId == me.id &&
-            (widget.controlsOnly ? v.kind == VisitKind.kontrol : v.kind.isConsultation) &&
-            (_status == 'Semua' || v.status.label == _status))
-        .toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: spaced([
-      ActionButton(
-        widget.controlsOnly ? 'Tambah jadwal' : 'Jadwalkan konsultasi',
-        () => openPage(context, VisitForm(initialKind: widget.controlsOnly ? VisitKind.kontrol : VisitKind.video)),
-      ),
-      DropdownButtonFormField<String>(
-        initialValue: _status,
-        items: ['Semua', for (final s in VisitStatus.values) s.label].map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
-        onChanged: (v) => setState(() => _status = v!),
-      ),
-      if (items.isEmpty) const Panel(children: [Text('Belum ada jadwal pada kategori ini.')]),
-      for (final v in items)
-        Panel(children: [
-          Text(names[v.childId] ?? 'Anak', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-          Text('${dateLabel(v.date)} • ${timeLabel(v.date)} • ${v.kind.label}'),
-          Label(v.location),
-          StatusText(v.status.label),
-          if (v.note.isNotEmpty) Text(v.note),
-          if (v.status == VisitStatus.terjadwal) ...[
-            ActionButton(
-              widget.controlsOnly ? 'Ubah jadwal' : 'Selesaikan & tambah catatan',
-              () => openPage(
-                context,
-                widget.controlsOnly ? VisitForm(editingId: v.id, initialKind: VisitKind.kontrol) : NotesPage(childId: v.childId, visitId: v.id),
-              ),
-              secondary: true,
-            ),
-            if (!widget.controlsOnly)
-              ActionButton('Ubah jadwal', () => openPage(context, VisitForm(editingId: v.id, initialKind: v.kind)), secondary: true),
-            ActionButton('Batalkan jadwal', () => _cancel(v), danger: true),
-          ],
-        ]),
-    ]));
+    final items =
+        ref
+            .watch(appointmentsProvider)
+            .where(
+              (v) =>
+                  v.doctorId == me.id &&
+                  (widget.controlsOnly ? v.kind == VisitKind.kontrol : v.kind.isConsultation) &&
+                  (_status == 'Semua' || v.status.label == _status),
+            )
+            .toList()
+          ..sort((a, b) => a.date.compareTo(b.date));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: spaced([
+        ActionButton(
+          widget.controlsOnly ? 'Tambah jadwal' : 'Jadwalkan konsultasi',
+          () => openPage(context, VisitForm(initialKind: widget.controlsOnly ? VisitKind.kontrol : VisitKind.video)),
+        ),
+        DropdownButtonFormField<String>(
+          initialValue: _status,
+          items: ['Semua', for (final s in VisitStatus.values) s.label].map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+          onChanged: (v) => setState(() => _status = v!),
+        ),
+        if (items.isEmpty) const Panel(children: [Text('Belum ada jadwal pada kategori ini.')]),
+        for (final v in items)
+          Panel(
+            children: [
+              Text(names[v.childId] ?? 'Anak', style: GwText.titleS),
+              Text('${dateLabel(v.date)} • ${timeLabel(v.date)} • ${v.kind.label}'),
+              Label(v.location),
+              StatusText(v.status.label),
+              if (v.note.isNotEmpty) Text(v.note),
+              if (v.status == VisitStatus.terjadwal) ...[
+                ActionButton(
+                  widget.controlsOnly ? 'Ubah jadwal' : 'Selesaikan & tambah catatan',
+                  () => openPage(
+                    context,
+                    widget.controlsOnly
+                        ? VisitForm(editingId: v.id, initialKind: VisitKind.kontrol)
+                        : NotesPage(childId: v.childId, visitId: v.id),
+                  ),
+                  secondary: true,
+                ),
+                if (!widget.controlsOnly)
+                  ActionButton('Ubah jadwal', () => openPage(context, VisitForm(editingId: v.id, initialKind: v.kind)), secondary: true),
+                ActionButton('Batalkan jadwal', () => _cancel(v), danger: true),
+              ],
+            ],
+          ),
+      ]),
+    );
   }
 }
 
@@ -99,11 +110,13 @@ class VisitForm extends ConsumerStatefulWidget {
 
 class _VisitFormState extends ConsumerState<VisitForm> {
   final _form = GlobalKey<FormState>();
-  late final Appointment? _editing =
-      widget.editingId == null ? null : ref.read(appointmentsProvider).where((a) => a.id == widget.editingId).firstOrNull;
+  late final Appointment? _editing = widget.editingId == null
+      ? null
+      : ref.read(appointmentsProvider).where((a) => a.id == widget.editingId).firstOrNull;
   late String? _childId = _editing?.childId ?? widget.childId ?? ref.read(nakesAllRowsProvider).firstOrNull?.child.id;
   late VisitKind _kind = _editing?.kind ?? widget.initialKind;
-  late DateTime _date = _editing?.date ??
+  late DateTime _date =
+      _editing?.date ??
       () {
         final t = DateTime.now().add(const Duration(days: 1));
         return DateTime(t.year, t.month, t.day, 9);
@@ -170,34 +183,47 @@ class _VisitFormState extends ConsumerState<VisitForm> {
       children: [
         Form(
           key: _form,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: spaced([
-            const Label('Baduta'),
-            DropdownButtonFormField<String>(
-              initialValue: _childId,
-              isExpanded: true,
-              items: [for (final r in rows) DropdownMenuItem(value: r.child.id, child: Text('${r.child.name} • ${r.parentName}', overflow: TextOverflow.ellipsis))],
-              onChanged: _editing != null ? null : (v) => setState(() => _childId = v),
-            ),
-            if (_kind != VisitKind.kontrol) ...[
-              const Label('Jenis konsultasi'),
-              DropdownButtonFormField<VisitKind>(
-                initialValue: _kind,
-                items: [for (final k in [VisitKind.video, VisitKind.telepon]) DropdownMenuItem(value: k, child: Text(k.label))],
-                onChanged: _editing != null ? null : (v) => setState(() => _kind = v!),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: spaced([
+              const Label('Baduta'),
+              DropdownButtonFormField<String>(
+                initialValue: _childId,
+                isExpanded: true,
+                items: [
+                  for (final r in rows)
+                    DropdownMenuItem(
+                      value: r.child.id,
+                      child: Text('${r.child.name} • ${r.parentName}', overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: _editing != null ? null : (v) => setState(() => _childId = v),
               ),
-            ],
-            const Label('Tanggal dan waktu'),
-            ActionButton(dateLabel(_date), _chooseDate, secondary: true),
-            ActionButton(timeLabel(_date), _chooseTime, secondary: true),
-            const Label('Lokasi'),
-            TextFormField(controller: _location, validator: requiredValue),
-            const Label('Catatan'),
-            TextFormField(controller: _note, maxLines: 3),
-            ActionButton('Simpan jadwal', _save),
-          ])),
+              if (_kind != VisitKind.kontrol) ...[
+                const Label('Jenis konsultasi'),
+                DropdownButtonFormField<VisitKind>(
+                  initialValue: _kind,
+                  items: [
+                    for (final k in [VisitKind.video, VisitKind.telepon]) DropdownMenuItem(value: k, child: Text(k.label)),
+                  ],
+                  onChanged: _editing != null ? null : (v) => setState(() => _kind = v!),
+                ),
+              ],
+              const Label('Tanggal dan waktu'),
+              ActionButton(dateLabel(_date), _chooseDate, secondary: true),
+              ActionButton(timeLabel(_date), _chooseTime, secondary: true),
+              const Label('Lokasi'),
+              TextFormField(controller: _location, validator: requiredValue),
+              const Label('Catatan'),
+              TextFormField(controller: _note, maxLines: 3),
+              ActionButton('Simpan jadwal', _save),
+            ]),
+          ),
         ),
-        const Text('Jadwal tidak boleh di waktu yang sudah lewat dan perlu jeda minimal 30 menit dari sesi lain.',
-            style: TextStyle(fontSize: 12, color: NakesColors.muted)),
+        Text(
+          'Jadwal tidak boleh di waktu yang sudah lewat dan perlu jeda minimal 30 menit dari sesi lain.',
+          style: GwText.caption.copyWith(color: NakesColors.muted),
+        ),
       ],
     );
   }
@@ -207,11 +233,11 @@ class ControlPage extends StatelessWidget {
   const ControlPage({super.key});
   @override
   Widget build(BuildContext context) => const NakesPage(
-        title: 'Jadwal Kontrol',
-        subtitle: 'Pemeriksaan dan tindak lanjut',
-        back: true,
-        children: [VisitList(controlsOnly: true)],
-      );
+    title: 'Jadwal Kontrol',
+    subtitle: 'Pemeriksaan dan tindak lanjut',
+    back: true,
+    children: [VisitList(controlsOnly: true)],
+  );
 }
 
 /// Antrean panggilan: konsultasi video/telepon terjadwal terdekat, dan pesan orang tua yang menunggu jawaban.
@@ -224,11 +250,18 @@ class QueuePage extends ConsumerWidget {
     final kids = ref.watch(childrenProvider);
     final names = {for (final c in kids) c.id: c.name};
     final now = DateTime.now();
-    final calls = ref
-        .watch(appointmentsProvider)
-        .where((a) => a.doctorId == me.id && a.kind.isConsultation && a.status == VisitStatus.terjadwal && a.date.isAfter(now.subtract(const Duration(hours: 1))))
-        .toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
+    final calls =
+        ref
+            .watch(appointmentsProvider)
+            .where(
+              (a) =>
+                  a.doctorId == me.id &&
+                  a.kind.isConsultation &&
+                  a.status == VisitStatus.terjadwal &&
+                  a.date.isAfter(now.subtract(const Duration(hours: 1))),
+            )
+            .toList()
+          ..sort((a, b) => a.date.compareTo(b.date));
     final waiting = ref
         .watch(consultProvider)
         .where((t) => t.doctorId == me.id && t.messages.isNotEmpty && t.messages.last.senderId == t.parentId)
@@ -241,23 +274,31 @@ class QueuePage extends ConsumerWidget {
         const Label('Panggilan terjadwal'),
         if (calls.isEmpty) const Panel(children: [Text('Belum ada panggilan terjadwal.')]),
         for (final a in calls)
-          Panel(children: [
-            Text(names[a.childId] ?? 'Anak', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            Text('${a.kind.label} • ${dateLabel(a.date)} • ${timeLabel(a.date)}'),
-            if (a.note.isNotEmpty) Text(a.note, style: const TextStyle(color: NakesColors.muted)),
-            ActionButton('Selesaikan & tambah catatan', () => openPage(context, NotesPage(childId: a.childId, visitId: a.id)), secondary: true),
-          ]),
+          Panel(
+            children: [
+              Text(names[a.childId] ?? 'Anak', style: GwText.titleS),
+              Text('${a.kind.label} • ${dateLabel(a.date)} • ${timeLabel(a.date)}'),
+              if (a.note.isNotEmpty) Text(a.note, style: const TextStyle(color: NakesColors.muted)),
+              ActionButton(
+                'Selesaikan & tambah catatan',
+                () => openPage(context, NotesPage(childId: a.childId, visitId: a.id)),
+                secondary: true,
+              ),
+            ],
+          ),
         const Label('Pesan menunggu jawaban'),
         if (waiting.isEmpty) const Panel(children: [Text('Tidak ada pesan yang menunggu.')]),
         for (final t in waiting)
           () {
             final child = kids.where((c) => c.parentId == t.parentId).firstOrNull;
-            return Panel(children: [
-              Text(users[t.parentId] ?? 'Orang tua', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              Text(t.messages.last.text, maxLines: 2, overflow: TextOverflow.ellipsis),
-              ActionButton('Balas pesan', () => openPage(context, NakesChatPage(threadId: t.id, childId: child?.id)), secondary: true),
-              if (child != null) ActionButton('Atur jadwal panggilan', () => openPage(context, VisitForm(childId: child.id))),
-            ]);
+            return Panel(
+              children: [
+                Text(users[t.parentId] ?? 'Orang tua', style: GwText.titleS),
+                Text(t.messages.last.text, maxLines: 2, overflow: TextOverflow.ellipsis),
+                ActionButton('Balas pesan', () => openPage(context, NakesChatPage(threadId: t.id, childId: child?.id)), secondary: true),
+                if (child != null) ActionButton('Atur jadwal panggilan', () => openPage(context, VisitForm(childId: child.id))),
+              ],
+            );
           }(),
       ],
     );

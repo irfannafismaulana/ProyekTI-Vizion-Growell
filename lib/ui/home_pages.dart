@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../core/status.dart';
 import '../core/zscore.dart';
 import '../data/content.dart';
 import '../data/seed.dart';
@@ -16,6 +15,7 @@ import 'growth_pages.dart';
 import 'home/parent_home.dart';
 import 'nakes/nakes_home.dart';
 import 'quiz_pages.dart';
+import 'settings/settings_page.dart';
 
 class _Tab {
   const _Tab(this.label, this.icon, this.activeIcon, this.page);
@@ -300,7 +300,7 @@ class NotificationsPage extends ConsumerWidget {
                 GwCard(
                   onTap: n.route == null || n.route!.endsWith('/') ? null : () => context.push(n.route!),
                   child: Row(children: [
-                    CircleAvatar(backgroundColor: const Color(0xFFDBEAFE), child: Icon(n.icon, color: brandBlue)),
+                    CircleAvatar(backgroundColor: const Color(0xFFD5EBE6), child: Icon(n.icon, color: brandBlue)),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -400,7 +400,7 @@ class _AddChildPageState extends ConsumerState<AddChildPage> {
     if (_sex == null) return showError(context, ArgumentError('Pilih jenis kelamin anak.'));
     final days = ageInDays(_birth!, DateTime.now());
     if (days > maxAgeDays) {
-      return showError(context, ArgumentError('GroWell memantau baduta 0–24 bulan. Anak ini berusia ${fmtAge(days)}.'));
+      return showError(context, ArgumentError('Growell memantau baduta 0–24 bulan. Anak ini berusia ${fmtAge(days)}.'));
     }
     final c = ref.read(childrenProvider.notifier).add(parentId: user.id, name: _name.text, sex: _sex!, birthDate: _birth!, posyandu: _posyandu);
     ref.read(selectedChildProvider.notifier).select(c.id);
@@ -413,12 +413,12 @@ class _AddChildPageState extends ConsumerState<AddChildPage> {
 
   InputDecoration _dec(String hint, {Widget? suffix}) => InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+        hintStyle: const TextStyle(color: Color(0xFF8E9C96)),
         filled: true,
         fillColor: Colors.white,
         suffixIcon: suffix,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFD1D5DB))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFCDD3CC))),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: brandBlue, width: 2)),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
       );
@@ -427,7 +427,7 @@ class _AddChildPageState extends ConsumerState<AddChildPage> {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     Widget label(String t) =>
-        Padding(padding: const EdgeInsets.only(top: 22, bottom: 10), child: Text(t, style: const TextStyle(color: Color(0xFF374151), fontSize: 15)));
+        Padding(padding: const EdgeInsets.only(top: 22, bottom: 10), child: Text(t, style: const TextStyle(color: Color(0xFF4A5A54), fontSize: 15)));
     Widget sexBtn(Sex s, String t) {
       final sel = _sex == s;
       return Expanded(
@@ -439,7 +439,7 @@ class _AddChildPageState extends ConsumerState<AddChildPage> {
               foregroundColor: sel ? Colors.white : textDark,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: sel ? brandBlue : const Color(0xFFD1D5DB)),
+                side: BorderSide(color: sel ? brandBlue : const Color(0xFFCDD3CC)),
               ),
               textStyle: const TextStyle(fontSize: 16),
             ),
@@ -486,100 +486,9 @@ class _AddChildPageState extends ConsumerState<AddChildPage> {
 }
 
 // ---------------------------------------------------------------- Profil
-class ProfilePage extends ConsumerWidget {
+/// Tab Profil = halaman Pengaturan (v0.8).
+class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final u = ref.watch(currentUserProvider)!;
-    final badges = ref.watch(badgesProvider)[u.id] ?? const <String>{};
-    final kids = ref.watch(childrenProvider).where((c) => c.parentId == u.id).toList();
-    return ListView(padding: EdgeInsets.zero, children: [
-      Container(
-        decoration: const BoxDecoration(gradient: headerGradient, borderRadius: BorderRadius.vertical(bottom: Radius.circular(32))),
-        padding: const EdgeInsets.fromLTRB(20, 30, 20, 30),
-        child: Column(children: [
-          CircleAvatar(
-            radius: 40,
-            backgroundColor: Colors.white,
-            child: Text(u.name.characters.first, style: const TextStyle(fontSize: 34, color: brandBlue, fontWeight: FontWeight.w700)),
-          ),
-          const SizedBox(height: 12),
-          Text(u.name, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w700)),
-          Text('${u.role.label} • ${u.email}', style: const TextStyle(color: Colors.white70)),
-        ]),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (u.role == Role.health)
-            GwCard(
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(u.verified ? Icons.verified : Icons.hourglass_top, color: u.verified ? brandBlue : Colors.orange),
-                title: Text(u.title ?? 'Tenaga kesehatan'),
-                subtitle: Text('STR ${u.strNumber ?? '-'} • ${u.verified ? 'terverifikasi' : 'menunggu verifikasi'}'),
-              ),
-            ),
-          if (u.role == Role.parent) ...[
-            SectionTitle('Data Anak',
-                trailing: TextButton.icon(onPressed: () => context.push('/child/new'), icon: const Icon(Icons.add), label: const Text('Tambah'))),
-            for (final c in kids) _KidTile(child: c),
-          ],
-          if (badges.isNotEmpty) ...[
-            const SectionTitle('Lencana'),
-            Wrap(spacing: 8, children: [for (final b in badges) Chip(avatar: const Icon(Icons.military_tech, size: 18), label: Text(b))]),
-          ],
-          const SectionTitle('Tentang prototype'),
-          const GwCard(
-            child: Text(
-              'GroWell v0.4 – tampilan mengikuti desain Figma. Data tersimpan di Supabase bila tersambung; tanpa Supabase '
-              'data contoh disimpan di memori dan kembali semula saat halaman dimuat ulang. Z-score memakai tabel resmi WHO Child Growth Standards (dasar Permenkes 2/2020). '
-              'Fitur foto AI, panggilan suara/video, dan asisten gizi masih simulasi. $draftNotice Nama pengguna dan anak fiktif.',
-              style: TextStyle(height: 1.4),
-            ),
-          ),
-          const SizedBox(height: 16),
-          SecondaryButton('Keluar', icon: Icons.logout, outlined: true, onPressed: () async {
-            final ok = await showDialog<bool>(
-              context: context,
-              builder: (c) => AlertDialog(
-                title: const Text('Anda yakin ingin keluar?'),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Tidak')),
-                  FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Ya')),
-                ],
-              ),
-            );
-            if (ok == true) ref.read(sessionProvider.notifier).logout();
-          }),
-        ]),
-      ),
-    ]);
-  }
-}
-
-class _KidTile extends ConsumerWidget {
-  const _KidTile({required this.child});
-  final Child child;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final last = ref.watch(childMeasurementsProvider(child.id)).lastOrNull;
-    return GwCard(
-      onTap: () => context.push('/child/${child.id}'),
-      child: Row(children: [
-        CircleAvatar(
-          backgroundColor: const Color(0xFFDBEAFE),
-          child: Icon(child.sex == Sex.female ? Icons.face_3 : Icons.face, color: brandBlue),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(child.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-            Text('${fmtAge(child.ageDays)} • ${child.posyandu}', style: const TextStyle(color: textGray, fontSize: 13)),
-          ]),
-        ),
-        if (last != null && child.ageDays <= maxAgeDays) StatusPill(statusOf(last.result).status),
-      ]),
-    );
-  }
+  Widget build(BuildContext context) => const SettingsPage(embedded: true);
 }

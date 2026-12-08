@@ -95,6 +95,52 @@ class UsersNotifier extends Notifier<List<AppUser>> {
     state = [for (final x in state) x.id == me.id ? x.copyWith(strDocumentPath: path, clearReviewNote: true) : x];
   }
 
+  /// Ubah nama (dan tempat kerja untuk nakes) milik pengguna yang sedang masuk.
+  Future<void> updateProfile({required AppUser me, required String name, String? workplace}) async {
+    final n = name.trim();
+    if (n.length < 3) throw ArgumentError('Nama minimal 3 karakter.');
+    final w = workplace?.trim();
+    if (me.role == Role.health && (w == null || w.isEmpty)) throw ArgumentError('Tempat praktik wajib diisi.');
+    final before = state;
+    state = [for (final x in state) x.id == me.id ? x.copyWith(name: n, workplace: me.role == Role.health ? w : null) : x];
+    final b = ref.read(backendProvider);
+    if (b == null) return;
+    try {
+      await b.updateProfile(name: n, workplace: me.role == Role.health ? w : null);
+    } catch (_) {
+      state = before;
+      rethrow;
+    }
+  }
+
+  /// Ganti foto profil sendiri; [file] null = hapus foto.
+  Future<void> setAvatar({required AppUser me, PickedBytes? file}) async {
+    final old = byId(me.id).avatarPath;
+    final path = await savePhoto(ref, folder: 'u/${me.id}', file: file, old: old);
+    state = [for (final x in state) x.id == me.id ? x.copyWith(avatarPath: path, clearAvatar: path == null) : x];
+    final b = ref.read(backendProvider);
+    if (b != null) await b.setAvatarPath(path);
+    if (b != null && old != null && old != path) unawaited(b.removePhoto(old).catchError((Object _) {}));
+  }
+
+  /// Ganti kata sandi: sandi lama wajib benar, sandi baru minimal 8 karakter.
+  Future<void> changePassword({required AppUser me, required String current, required String next}) async {
+    if (next.length < 8) throw ArgumentError('Kata sandi baru minimal 8 karakter.');
+    if (next == current) throw ArgumentError('Kata sandi baru harus berbeda dari yang lama.');
+    final b = ref.read(backendProvider);
+    if (b == null) {
+      if (byId(me.id).password != current) throw ArgumentError('Kata sandi lama salah.');
+      state = [for (final x in state) x.id == me.id ? x.copyWith(password: next) : x];
+      return;
+    }
+    try {
+      await b.changePassword(email: me.email, current: current, next: next);
+    } on AuthException catch (e) {
+      if (e.message.toLowerCase().contains('invalid')) throw ArgumentError('Kata sandi lama salah.');
+      rethrow;
+    }
+  }
+
   /// Hanya admin yang boleh memverifikasi STR (ER-6.5).
   void verifyHealthWorker({required AppUser actor, required String userId}) {
     if (actor.role != Role.admin) throw AccessDenied('Hanya admin yang dapat memverifikasi STR.');
@@ -329,7 +375,52 @@ class ChildrenNotifier extends Notifier<List<Child>> {
   }
 
   Child byId(String id) => state.firstWhere((c) => c.id == id);
+
+  /// Orang tua mengganti foto anaknya sendiri; [file] null = hapus foto.
+  Future<void> setPhoto({required AppUser me, required String childId, PickedBytes? file}) async {
+    final c = byId(childId);
+    if (c.parentId != me.id) throw AccessDenied('Hanya orang tua anak ini yang dapat mengganti fotonya.');
+    final path = await savePhoto(ref, folder: 'c/$childId', file: file, old: c.photoPath);
+    state = [for (final x in state) x.id == childId ? x.copyWith(photoPath: path, clearPhoto: path == null) : x];
+    final b = ref.read(backendProvider);
+    if (b != null) await b.setChildPhotoPath(childId, path);
+    final old = c.photoPath;
+    if (b != null && old != null && old != path) unawaited(b.removePhoto(old).catchError((Object _) {}));
+  }
 }
+
+// ---------------------------------------------------------------- Foto profil (v0.8)
+/// Berkas foto mode lokal (tanpa Supabase), disimpan di memori per jalur.
+class LocalPhotosNotifier extends Notifier<Map<String, Uint8List>> {
+  @override
+  Map<String, Uint8List> build() => {};
+  void put(String path, Uint8List bytes) => state = {...state, path: bytes};
+}
+
+final localPhotosProvider = NotifierProvider<LocalPhotosNotifier, Map<String, Uint8List>>(LocalPhotosNotifier.new);
+
+/// Simpan foto baru ke folder [folder]; null bila [file] null (hapus foto).
+Future<String?> savePhoto(Ref ref, {required String folder, PickedBytes? file, String? old}) async {
+  if (file == null) return null;
+  final err = validatePhoto(file);
+  if (err != null) throw ArgumentError(err);
+  final mime = mimeOfImage(file.name) ?? file.mime;
+  final ext = switch (mime) { 'image/png' => 'png', 'image/webp' => 'webp', _ => 'jpg' };
+  final b = ref.read(backendProvider);
+  if (b == null) {
+    final path = '$folder/${DateTime.now().microsecondsSinceEpoch}.$ext';
+    ref.read(localPhotosProvider.notifier).put(path, file.bytes);
+    return path;
+  }
+  return b.uploadPhoto(folder: folder, bytes: file.bytes, mime: mime, extension: ext);
+}
+
+/// Sumber gambar untuk jalur foto: memori (mode lokal) atau signed URL (Supabase, berlaku 1 jam).
+final photoUrlProvider = FutureProvider.family<String?, String>((ref, path) async {
+  final b = ref.read(backendProvider);
+  if (b == null) return null;
+  return b.signedUrl(SupabaseBackend.avatarBucket, path, seconds: 3600);
+});
 
 final childrenProvider = NotifierProvider<ChildrenNotifier, List<Child>>(ChildrenNotifier.new);
 

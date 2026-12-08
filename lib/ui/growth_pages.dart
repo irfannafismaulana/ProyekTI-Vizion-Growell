@@ -73,7 +73,7 @@ class _Dot extends StatelessWidget {
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 14, height: 14, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         const SizedBox(width: 8),
-        Text(label, style: const TextStyle(color: Color(0xFF4B5563), fontSize: 14)),
+        Text(label, style: const TextStyle(color: Color(0xFF4A5A54), fontSize: 14)),
       ]);
 }
 
@@ -104,7 +104,7 @@ class _MonthlyBars extends StatelessWidget {
               reservedSize: 28,
               getTitlesWidget: (v, meta) => Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(monthsShort[ms[v.toInt()].date.month - 1], style: const TextStyle(color: Color(0xFF4B5563), fontSize: 12.5)),
+                child: Text(monthsShort[ms[v.toInt()].date.month - 1], style: const TextStyle(color: Color(0xFF4A5A54), fontSize: 12.5)),
               ),
             ),
           ),
@@ -116,7 +116,7 @@ class _MonthlyBars extends StatelessWidget {
           },
           touchTooltipData: BarTouchTooltipData(
             getTooltipColor: (_) => Colors.white,
-            tooltipBorder: const BorderSide(color: Color(0xFFD1D5DB)),
+            tooltipBorder: const BorderSide(color: Color(0xFFCDD3CC)),
             getTooltipItem: (group, gi, rod, ri) {
               final m = ms[group.x];
               return BarTooltipItem(
@@ -161,7 +161,7 @@ class _GrowthDetail extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: const TextStyle(color: Color(0xFF4B5563), fontSize: 13.5)),
+              Text(label, style: const TextStyle(color: Color(0xFF4A5A54), fontSize: 13.5)),
               const SizedBox(height: 4),
               FittedBox(child: Text(value, style: TextStyle(color: fg, fontSize: 26, fontWeight: FontWeight.w800))),
               const SizedBox(height: 4),
@@ -170,13 +170,13 @@ class _GrowthDetail extends ConsumerWidget {
           ),
         );
     String sign(double d) => d >= 0 ? '+' : '−';
-    const head = TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF374151));
+    const head = TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF4A5A54));
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           big('Berat Saat Ini', '${fmtShort(last.weightKg)} kg', '${sign(last.weightKg - first.weightKg)}${fmtNum((last.weightKg - first.weightKg).abs())} kg dari awal',
-              const Color(0xFF1D5BF6), const Color(0xFFEEF4FF)),
+              const Color(0xFF1A7A72), const Color(0xFFEEF6F4)),
           const SizedBox(width: 12),
           big('Tinggi Saat Ini', '${fmtShort(last.heightCm)} cm', '${sign(last.heightCm - first.heightCm)}${fmtNum((last.heightCm - first.heightCm).abs())} cm dari awal',
               const Color(0xFF16A34A), const Color(0xFFEFFBF2)),
@@ -189,7 +189,7 @@ class _GrowthDetail extends ConsumerWidget {
           defaultVerticalAlignment: TableCellVerticalAlignment.middle,
           children: [
             const TableRow(
-              decoration: BoxDecoration(color: Color(0xFFF3F4F6)),
+              decoration: BoxDecoration(color: Color(0xFFEEF1EC)),
               children: [
                 Padding(padding: EdgeInsets.fromLTRB(12, 14, 4, 14), child: Text('Bulan', style: head)),
                 Text('Berat\n(kg)', style: head),
@@ -199,7 +199,7 @@ class _GrowthDetail extends ConsumerWidget {
             ),
             for (var i = 0; i < ms.length; i++)
               TableRow(
-                decoration: BoxDecoration(color: i.isOdd ? const Color(0xFFF9FAFB) : Colors.white),
+                decoration: BoxDecoration(color: i.isOdd ? const Color(0xFFF6F7F4) : Colors.white),
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
@@ -292,7 +292,7 @@ class _MeasurementFlowState extends ConsumerState<_MeasurementFlow> {
 
   InputDecoration _dec(String hint, String suffix, String helper, String? error) => InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+        hintStyle: const TextStyle(color: Color(0xFF8E9C96)),
         suffixIcon: suffix.isEmpty ? null : Padding(padding: const EdgeInsets.only(right: 14), child: Text(suffix, style: const TextStyle(color: textGray, fontWeight: FontWeight.w600))),
         suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
         helperText: helper,
@@ -301,7 +301,7 @@ class _MeasurementFlowState extends ConsumerState<_MeasurementFlow> {
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD1D5DB))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCDD3CC))),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: brandBlue, width: 2)),
       );
 
@@ -334,7 +334,7 @@ class _MeasurementFlowState extends ConsumerState<_MeasurementFlow> {
             TextSpan(text: '${widget.child.name} secara manual', style: const TextStyle(fontWeight: FontWeight.w700)),
           ]),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: Color(0xFF374151), height: 1.4),
+          style: const TextStyle(color: Color(0xFF4A5A54), height: 1.4),
         ),
         _label('Tanggal Pengukuran'),
         InkWell(
@@ -349,7 +349,7 @@ class _MeasurementFlowState extends ConsumerState<_MeasurementFlow> {
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
               suffixIcon: const Icon(Icons.calendar_today_outlined, size: 20),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD1D5DB))),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCDD3CC))),
             ),
             child: Text(fmtDmy(_date)),
           ),
@@ -412,8 +412,8 @@ class _MeasurementFlowState extends ConsumerState<_MeasurementFlow> {
     Widget infoRow(String label, Widget trailing) => Container(
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE5E7EB))),
-          child: Row(children: [Expanded(child: Text(label, style: const TextStyle(color: Color(0xFF374151)))), trailing]),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE3E7E1))),
+          child: Row(children: [Expanded(child: Text(label, style: const TextStyle(color: Color(0xFF4A5A54)))), trailing]),
         );
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
@@ -425,7 +425,7 @@ class _MeasurementFlowState extends ConsumerState<_MeasurementFlow> {
         const Text('Data Berhasil Disimpan!', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: textDark)),
         Text('Pengukuran ${widget.child.name} pada ${fmtDmy(m.date)}', textAlign: TextAlign.center, style: const TextStyle(color: textGray)),
         const SizedBox(height: 16),
-        valueCard('Tinggi Badan', '${fmtNum(m.heightCm)} cm', Icons.arrow_upward_rounded, brandBlue, const Color(0xFFEFF6FF)),
+        valueCard('Tinggi Badan', '${fmtNum(m.heightCm)} cm', Icons.arrow_upward_rounded, brandBlue, const Color(0xFFEEF6F4)),
         valueCard('Berat Badan', '${fmtNum(m.weightKg)} kg', Icons.monitor_weight_outlined, const Color(0xFF16A34A), const Color(0xFFF0FDF4)),
         infoRow('Status pertumbuhan', StatusPill(status)),
         infoRow(
@@ -520,7 +520,7 @@ class _AddMeasurementPageState extends ConsumerState<AddMeasurementPage> {
         filled: true,
         fillColor: Colors.white,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFD1D5DB))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFCDD3CC))),
       );
 
   @override

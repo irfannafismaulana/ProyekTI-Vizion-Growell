@@ -1,81 +1,64 @@
-// Tampilan tenaga kesehatan mengikuti desain Figma "GROWELL DASHBOARD TENAKES"
-// (port dari proyek growell_frontend): warna #155DFC, latar #F6F7F9, border #E1E5EB,
-// font Inter, kartu radius 16, padding 22.
+// Tampilan tenaga kesehatan: alur & tata letak dari desain Tenakes (Aflah),
+// warna/huruf/sudut mengikuti token Growell v2 (lib/ui/theme/tokens.dart).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../state/providers.dart';
+import '../theme/theme.dart';
+import '../widgets/avatar.dart';
 
+/// Nama warna khusus layar nakes — semuanya menunjuk ke token v2.
 abstract final class NakesColors {
-  static const blue = Color(0xFF155DFC);
-  static const ink = Color(0xFF182230);
-  static const muted = Color(0xFF526071);
-  static const background = Color(0xFFF6F7F9);
-  static const border = Color(0xFFE1E5EB);
-  static const lightBlue = Color(0xFFEAF2FF);
-  static const green = Color(0xFF12865D);
-  static const red = Color(0xFFB42318);
-  static const amber = Color(0xFF925400);
+  static const brand = GwColors.brand;
+  static const ink = GwColors.textPrimary;
+  static const muted = GwColors.textMuted;
+  static const background = GwColors.page;
+  static const border = GwColors.border;
+  static const brandSoft = GwColors.brandSoft;
+  static const green = GwColors.normalFg;
+  static const red = GwColors.kurangFg;
+  static const amber = GwColors.waspadaFg;
 }
 
-ThemeData nakesTheme() => ThemeData(
-      useMaterial3: true,
-      fontFamily: 'Inter',
-      colorScheme: ColorScheme.fromSeed(seedColor: NakesColors.blue, primary: NakesColors.blue, surface: Colors.white),
-      scaffoldBackgroundColor: NakesColors.background,
-      textTheme: const TextTheme(bodyMedium: TextStyle(fontSize: 14, height: 1.45, color: NakesColors.ink)),
-      appBarTheme: const AppBarTheme(backgroundColor: Colors.white, foregroundColor: NakesColors.ink, elevation: 0, scrolledUnderElevation: 0),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.all(16),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: NakesColors.border)),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(double.infinity, 48),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      ),
-    );
-
-/// Warna status anak & jadwal (desain Tenakes).
+/// Warna status anak & jadwal.
 Color nakesStatusColor(String status) => switch (status) {
-      'Indikasi stunting' || 'Dibatalkan' => NakesColors.red,
-      'Perlu perhatian' => NakesColors.amber,
-      'Sesuai acuan' || 'Selesai' => NakesColors.green,
-      'Terjadwal' => NakesColors.blue,
-      _ => NakesColors.muted,
-    };
+  'Indikasi stunting' || 'Dibatalkan' => NakesColors.red,
+  'Perlu perhatian' => NakesColors.amber,
+  'Sesuai acuan' || 'Selesai' => NakesColors.green,
+  'Terjadwal' => NakesColors.brand,
+  _ => NakesColors.muted,
+};
 
-List<Widget> spaced(List<Widget> children, {double gap = 12}) => [
-      for (var i = 0; i < children.length; i++) ...[
-        if (i > 0) SizedBox(height: gap),
-        children[i],
-      ],
-    ];
+List<Widget> spaced(List<Widget> children, {double gap = GwSpace.s3}) => [
+  for (var i = 0; i < children.length; i++) ...[if (i > 0) SizedBox(height: gap), children[i]],
+];
 
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.children, this.color = Colors.white, this.onTap});
+  const Panel({super.key, required this.children, this.color = GwColors.surface, this.onTap});
   final List<Widget> children;
   final Color color;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Material(
-        color: color,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: NakesColors.border)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: spaced(children, gap: 8)),
-          ),
+    color: color,
+    borderRadius: GwRadius.rLg,
+    child: InkWell(
+      borderRadius: GwRadius.rLg,
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(GwSpace.s4),
+        decoration: BoxDecoration(
+          borderRadius: GwRadius.rLg,
+          border: Border.all(color: NakesColors.border),
         ),
-      );
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: spaced(children, gap: GwSpace.s2),
+        ),
+      ),
+    ),
+  );
 }
 
 class ActionButton extends StatelessWidget {
@@ -97,15 +80,19 @@ class ActionButton extends StatelessWidget {
     return secondary
         ? FilledButton.tonal(
             style: FilledButton.styleFrom(
-              backgroundColor: NakesColors.lightBlue,
-              foregroundColor: NakesColors.blue,
+              backgroundColor: NakesColors.brandSoft,
+              foregroundColor: NakesColors.brand,
               minimumSize: const Size(double.infinity, 48),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: const RoundedRectangleBorder(borderRadius: GwRadius.rLg),
             ),
             onPressed: onPressed,
             child: child,
           )
-        : FilledButton(onPressed: onPressed, child: child);
+        : FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 48)),
+            onPressed: onPressed,
+            child: child,
+          );
   }
 }
 
@@ -113,19 +100,20 @@ class Label extends StatelessWidget {
   const Label(this.text, {super.key});
   final String text;
   @override
-  Widget build(BuildContext context) =>
-      Text(text, style: const TextStyle(color: NakesColors.muted, fontSize: 12, fontWeight: FontWeight.w600));
+  Widget build(BuildContext context) => Text(
+    text,
+    style: GwText.caption.copyWith(color: NakesColors.muted, fontWeight: FontWeight.w600),
+  );
 }
 
 class StatusText extends StatelessWidget {
   const StatusText(this.status, {super.key});
   final String status;
   @override
-  Widget build(BuildContext context) =>
-      Text(status, style: TextStyle(color: nakesStatusColor(status), fontWeight: FontWeight.w600));
+  Widget build(BuildContext context) => Text(status, style: GwText.label.copyWith(color: nakesStatusColor(status)));
 }
 
-/// Kerangka halaman nakes: kepala putih "GroWell" + subjudul + judul, isi bergulir (maks. 640 px).
+/// Kerangka halaman nakes: kepala berisi foto + nama + judul, isi bergulir (maks. 640 px).
 class NakesPage extends ConsumerWidget {
   const NakesPage({
     super.key,
@@ -135,6 +123,7 @@ class NakesPage extends ConsumerWidget {
     this.bottom,
     this.back = false,
     this.color = NakesColors.background,
+    this.onProfileTap,
   });
   final String title;
   final String? subtitle;
@@ -143,38 +132,53 @@ class NakesPage extends ConsumerWidget {
   final bool back;
   final Color color;
 
+  /// Bila diisi, foto profil di kepala halaman dapat diketuk (mis. membuka Pengaturan).
+  final VoidCallback? onProfileTap;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(currentUserProvider);
-    final sub = subtitle ?? (me == null ? '' : '${me.name}${me.workplace == null ? '' : ' • ${me.workplace}'}');
-    return Theme(
-      data: nakesTheme(),
-      child: Scaffold(
-        backgroundColor: color,
-        bottomNavigationBar: bottom,
-        body: SafeArea(
-          child: Column(children: [
+    final sub = subtitle ?? (me == null ? '' : '${me.name}${me.workplace == null ? '' : ' · ${me.workplace}'}');
+    return Scaffold(
+      backgroundColor: color,
+      bottomNavigationBar: bottom,
+      body: SafeArea(
+        child: Column(
+          children: [
             Container(
-              color: Colors.white,
+              color: GwColors.surface,
               width: double.infinity,
-              padding: EdgeInsets.fromLTRB(back ? 8 : 22, 14, 22, 18),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                if (back)
-                  IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back), tooltip: 'Kembali'),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('GroWell', style: TextStyle(fontSize: 24, color: NakesColors.blue, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: NakesColors.muted)),
-                    const SizedBox(height: 4),
-                    Text(title, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: NakesColors.ink)),
-                  ]),
-                ),
-              ]),
+              padding: EdgeInsets.fromLTRB(back ? GwSpace.s2 : GwSpace.screen, GwSpace.s3, GwSpace.screen, GwSpace.s4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (back)
+                    IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back), tooltip: 'Kembali')
+                  else if (me != null) ...[
+                    UserAvatar(user: me, size: 44, onTap: onProfileTap, tooltip: onProfileTap == null ? null : 'Pengaturan'),
+                    const SizedBox(width: GwSpace.s3),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          sub,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GwText.caption.copyWith(color: NakesColors.muted),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(title, style: GwText.titleL.copyWith(color: NakesColors.ink)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(22),
+                padding: const EdgeInsets.all(GwSpace.screen),
                 child: Align(
                   alignment: Alignment.topCenter,
                   child: ConstrainedBox(
@@ -184,7 +188,7 @@ class NakesPage extends ConsumerWidget {
                 ),
               ),
             ),
-          ]),
+          ],
         ),
       ),
     );
@@ -199,10 +203,10 @@ void toast(BuildContext context, String text, {bool error = false}) => ScaffoldM
 
 /// Pesan galat ramah untuk toast.
 String errorText(Object e) => switch (e) {
-      ArgumentError(:final message) => '$message',
-      AccessDenied(:final message) => message,
-      _ => describeBackendError(e),
-    };
+  ArgumentError(:final message) => '$message',
+  AccessDenied(:final message) => message,
+  _ => describeBackendError(e),
+};
 
 String? requiredValue(String? value) => value == null || value.trim().isEmpty ? 'Kolom ini wajib diisi.' : null;
 

@@ -63,7 +63,7 @@ class PushService {
       await _onMessage?.cancel();
       _onMessage = FirebaseMessaging.onMessage.listen((m) {
         final n = m.notification;
-        onForeground(n?.title ?? 'GroWell', n?.body ?? '', m.data['route'] as String?);
+        onForeground(n?.title ?? 'Growell', n?.body ?? '', m.data['route'] as String?);
       });
     } catch (e) {
       debugPrint('Push notification nonaktif: $e');

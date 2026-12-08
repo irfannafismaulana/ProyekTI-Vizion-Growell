@@ -2,6 +2,7 @@
 /// Komponen baru wajib ditaruh di folder ini dan diekspor dari sini.
 library;
 
+export 'avatar.dart';
 export 'daily_tasks.dart';
 export 'growth_ruler.dart';
 export 'schedule_ticket.dart';

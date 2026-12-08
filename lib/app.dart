@@ -17,6 +17,7 @@ import 'ui/home_pages.dart';
 import 'ui/nutrition_pages.dart';
 import 'ui/quiz_pages.dart';
 import 'ui/reminders/reminders_page.dart';
+import 'ui/settings/settings_page.dart';
 import 'ui/video_pages.dart';
 
 const _public = {'/login', '/register', '/forgot'};
@@ -72,6 +73,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsPage()),
       GoRoute(path: '/assistant', builder: (_, _) => const AssistantPage()),
       GoRoute(path: '/reminders', builder: (_, _) => const RemindersPage()),
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
       GoRoute(path: '/child/new', builder: (_, _) => const AddChildPage()),
       GoRoute(path: '/child/:id', builder: (_, s) => GrowthPage(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/measure', builder: (_, s) => AddMeasurementPage(childId: s.pathParameters['id']!)),

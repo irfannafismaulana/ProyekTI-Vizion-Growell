@@ -7,12 +7,6 @@ import '../../state/providers.dart';
 import '../common.dart';
 import '../consult_pages.dart' show ConsultNoteTile;
 
-/// Inisial nama untuk avatar ("dr. Sarah Wijaya, Sp.A" → "SW").
-String initialsOf(String name) {
-  final parts = name.replaceAll(',', ' ').split(' ').where((p) => p.isNotEmpty && !p.endsWith('.')).toList();
-  return parts.take(2).map((p) => p[0].toUpperCase()).join();
-}
-
 String _ago(DateTime t) {
   final d = DateTime.now().difference(t);
   if (d.inMinutes < 1) return 'baru saja';
@@ -124,7 +118,7 @@ class _ConsultHomeState extends ConsumerState<ConsultHome> {
               ]),
             ),
           const SizedBox(height: GwSpace.s2),
-          Text('Akun dokter adalah contoh fiktif. Hanya tenaga kesehatan dengan STR terverifikasi yang ditampilkan.',
+          Text('Hanya tenaga kesehatan dengan STR terverifikasi yang ditampilkan.',
               style: GwText.caption.copyWith(color: GwColors.textMuted)),
           if (notes.isNotEmpty) ...[
             const SizedBox(height: GwSpace.s6),
@@ -135,19 +129,6 @@ class _ConsultHomeState extends ConsumerState<ConsultHome> {
       ),
     );
   }
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar(this.name);
-  final String name;
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 40,
-        height: 40,
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(color: GwColors.brandSoft, shape: BoxShape.circle),
-        child: Text(initialsOf(name), style: GwText.label.copyWith(color: GwColors.brand)),
-      );
 }
 
 /// Pesan terakhir + kolom balas langsung, tanpa membuka ruang chat.
@@ -189,7 +170,7 @@ class _ActiveThreadCardState extends ConsumerState<_ActiveThreadCard> {
       onTap: () => context.push('/consult/${t.id}'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          _Avatar(widget.doctor.name),
+          UserAvatar(user: widget.doctor, size: 40),
           const SizedBox(width: GwSpace.s3),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -247,7 +228,7 @@ class _DoctorRow extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(GwSpace.s4, GwSpace.s3, GwSpace.s2, GwSpace.s3),
           decoration: divider ? const BoxDecoration(border: Border(bottom: BorderSide(color: GwColors.border))) : null,
           child: Row(children: [
-            _Avatar(doctor.name),
+            UserAvatar(user: doctor, size: 40),
             const SizedBox(width: GwSpace.s3),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

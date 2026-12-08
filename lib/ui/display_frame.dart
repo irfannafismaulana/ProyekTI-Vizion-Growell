@@ -41,7 +41,7 @@ class DisplayFrame extends StatelessWidget {
     final mq = MediaQuery.of(context);
     final scale = zoom ?? autoScale(mq.size);
     Widget frame(Widget c) => ColoredBox(
-          color: const Color(0xFFDCE6F5),
+          color: const Color(0xFFE3E7E1),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: phoneWidth),
@@ -54,7 +54,7 @@ class DisplayFrame extends StatelessWidget {
     // Ukuran logis yang dilihat aplikasi; FittedBox memperbesar hasilnya ke layar.
     final logical = Size(mq.size.width / scale, mq.size.height / scale);
     return ColoredBox(
-      color: const Color(0xFFDCE6F5),
+      color: const Color(0xFFE3E7E1),
       child: FittedBox(
         fit: BoxFit.contain,
         child: SizedBox.fromSize(

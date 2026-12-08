@@ -31,7 +31,7 @@ class AdminPage extends ConsumerWidget {
                 Row(children: [
                   Icon(u.strStatus == 'revision' ? Icons.edit_note : Icons.hourglass_top, color: Colors.orange),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(u.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+                  Expanded(child: Text(u.name, style: GwText.titleS)),
                 ]),
                 const SizedBox(height: 6),
                 Text('${u.title ?? 'Tenaga kesehatan'} • STR ${u.strNumber}'),
@@ -46,7 +46,7 @@ class AdminPage extends ConsumerWidget {
                     ),
                   ),
                 if (u.strStatus == 'revision')
-                  Text('Menunggu perbaikan: ${u.strReviewNote}', style: const TextStyle(color: Color(0xFFB42318), fontSize: 13)),
+                  Text('Menunggu perbaikan: ${u.strReviewNote}', style: GwText.bodyM.copyWith(color: GwColors.kurangFg)),
                 const SizedBox(height: 8),
                 Row(children: [
                   Expanded(

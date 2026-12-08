@@ -50,6 +50,7 @@ supabase/.temp
 
 # Rahasia proyek Supabase online (jangan di-commit)
 supabase/.cloud-secrets
+supabase_cloud.json
 .env
 
 # Rahasia Edge Function & Firebase (v0.6) — jangan di-commit

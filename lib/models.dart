@@ -27,7 +27,11 @@ class AppUser {
     this.workplace,
     this.strDocumentPath,
     this.strReviewNote,
+    this.avatarPath,
   });
+
+  /// Jalur foto profil di bucket privat `avatars` (`u/<id>/...`); null = belum ada foto.
+  final String? avatarPath;
 
   /// Catatan admin bila dokumen STR perlu diperbaiki (status "Perlu perbaikan").
   final String? strReviewNote;
@@ -56,8 +60,19 @@ class AppUser {
 
   bool get isVerifiedHealth => role == Role.health && verified;
 
-  AppUser copyWith({bool? verified, String? password, String? name, String? strDocumentPath, String? strReviewNote, bool clearReviewNote = false}) =>
+  AppUser copyWith({
+    bool? verified,
+    String? password,
+    String? name,
+    String? strDocumentPath,
+    String? strReviewNote,
+    bool clearReviewNote = false,
+    String? avatarPath,
+    bool clearAvatar = false,
+    String? workplace,
+  }) =>
       AppUser(
+        avatarPath: clearAvatar ? null : (avatarPath ?? this.avatarPath),
         strDocumentPath: strDocumentPath ?? this.strDocumentPath,
         strReviewNote: clearReviewNote ? null : (strReviewNote ?? this.strReviewNote),
         id: id,
@@ -70,7 +85,7 @@ class AppUser {
         title: title,
         specialty: specialty,
         experienceYears: experienceYears,
-        workplace: workplace,
+        workplace: workplace ?? this.workplace,
       );
 }
 
@@ -83,7 +98,22 @@ class Child {
     required this.birthDate,
     required this.posyandu,
     required this.region,
+    this.photoPath,
   });
+
+  /// Jalur foto anak di bucket privat `avatars` (`c/<id anak>/...`); null = belum ada foto.
+  final String? photoPath;
+
+  Child copyWith({String? photoPath, bool clearPhoto = false, String? name}) => Child(
+        id: id,
+        parentId: parentId,
+        name: name ?? this.name,
+        sex: sex,
+        birthDate: birthDate,
+        posyandu: posyandu,
+        region: region,
+        photoPath: clearPhoto ? null : (photoPath ?? this.photoPath),
+      );
 
   final String id;
   final String parentId;
@@ -445,7 +475,7 @@ class Reel {
         likes: 0,
         comments: 0,
         audience: audience,
-        colors: const [0xFF1E3A8A, 0xFF2E7EFE],
+        colors: const [0xFF135F58, 0xFF1A7A72],
         videoUrl: videoUrl,
         authorId: authorId,
         storagePath: storagePath,

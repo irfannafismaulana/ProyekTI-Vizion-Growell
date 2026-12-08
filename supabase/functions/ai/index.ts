@@ -23,7 +23,7 @@ function childContext(c: unknown): string {
   return `Anak: ${name}, usia ${age} bulan, ${sex}, status pertumbuhan terakhir: ${status}.`;
 }
 
-const CHAT_SYSTEM = `Kamu adalah "Asisten Gizi GroWell", pendamping gizi untuk orang tua baduta (0–24 bulan) di Indonesia.
+const CHAT_SYSTEM = `Kamu adalah "Asisten Gizi Growell", pendamping gizi untuk orang tua baduta (0–24 bulan) di Indonesia.
 Aturan:
 - Jawab dalam bahasa Indonesia sederhana dan hangat, maksimal 120 kata, boleh poin-poin singkat.
 - Teks polos saja: JANGAN memakai markdown (tanpa **, __, #, atau tabel). Untuk poin gunakan "• " di awal baris. Emoji secukupnya.

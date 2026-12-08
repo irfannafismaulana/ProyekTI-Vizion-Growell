@@ -195,7 +195,7 @@ class _ReelViewState extends ConsumerState<_ReelView> with SingleTickerProviderS
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
           decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(12)),
-          child: Text(t, textAlign: TextAlign.center, style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, color: const Color(0xFF111827))),
+          child: Text(t, textAlign: TextAlign.center, style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, color: const Color(0xFF0E3731))),
         );
 
     return GestureDetector(
@@ -236,7 +236,7 @@ class _ReelViewState extends ConsumerState<_ReelView> with SingleTickerProviderS
                 color: liked ? const Color(0xFFFF4D6D) : Colors.white),
             action(Icons.chat_bubble_outline, _count(r.comments), () => _comments(context)),
             action(Icons.share_outlined, 'Share', () async {
-              final ok = await shareText(r.title, '${r.title} — ${r.caption} (GroWell)');
+              final ok = await shareText(r.title, '${r.title} — ${r.caption} (Growell)');
               if (context.mounted) showInfo(context, ok ? 'Siap dibagikan.' : 'Berbagi belum didukung.');
             }),
             action(saved ? Icons.bookmark : Icons.bookmark_border, saved ? 'Saved' : 'Save',
@@ -257,7 +257,7 @@ class _ReelViewState extends ConsumerState<_ReelView> with SingleTickerProviderS
               ),
               if (r.isVideo) ...[
                 const SizedBox(width: 6),
-                const Icon(Icons.verified, color: Color(0xFF60A5FA), size: 20),
+                const Icon(Icons.verified, color: Color(0xFF5FB3A8), size: 20),
                 const SizedBox(width: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -365,8 +365,6 @@ class _EducationPageState extends ConsumerState<EducationPage> {
         const SizedBox(height: 10),
         Row(children: [
           FilterChip(label: const Text('Tersimpan'), selected: _savedOnly, onSelected: (v) => setState(() => _savedOnly = v)),
-          const Spacer(),
-          const DraftBadge(text: 'Draf konten — belum ditinjau nakes'),
         ]),
         const SizedBox(height: 6),
         if (arts.isEmpty) const EmptyState(icon: Icons.search_off, text: 'Artikel tidak ditemukan. Coba kata kunci lain.'),
@@ -389,7 +387,7 @@ class ArticleTile extends ConsumerWidget {
         Container(
           width: 52,
           height: 52,
-          decoration: BoxDecoration(color: const Color(0xFFDBEAFE), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: const Color(0xFFD5EBE6), borderRadius: BorderRadius.circular(14)),
           child: const Icon(Icons.article_outlined, color: brandBlue, size: 26),
         ),
         const SizedBox(width: 14),
@@ -428,8 +426,8 @@ class ArticlePage extends ConsumerWidget {
             tooltip: 'Bagikan',
             icon: const Icon(Icons.share_outlined),
             onPressed: () async {
-              final ok = await shareText(a.title, '${a.title} — ${a.summary} (GroWell)');
-              if (!ok) await Clipboard.setData(ClipboardData(text: '${a.title} — ${a.summary} (GroWell)'));
+              final ok = await shareText(a.title, '${a.title} — ${a.summary} (Growell)');
+              if (!ok) await Clipboard.setData(ClipboardData(text: '${a.title} — ${a.summary} (Growell)'));
               if (context.mounted) showInfo(context, 'Ringkasan artikel siap dibagikan ke WhatsApp/Instagram.');
             },
           ),
@@ -438,7 +436,7 @@ class ArticlePage extends ConsumerWidget {
       body: ListView(padding: const EdgeInsets.all(20), children: [
         Text(a.title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: textDark)),
         const SizedBox(height: 8),
-        Row(children: [Text('${a.minutes} menit baca', style: const TextStyle(color: textGray)), const Spacer(), const DraftBadge()]),
+        Text('${a.minutes} menit baca', style: const TextStyle(color: textGray)),
         const SizedBox(height: 16),
         Text(a.body, style: const TextStyle(height: 1.6, fontSize: 15.5)),
       ]),

@@ -123,7 +123,7 @@ const quizBank = <Question>[
       options: ['Sesaat setelah bayi lahir', 'Saat bayi berusia 1 bulan', 'Saat MPASI', 'Tidak perlu'],
       answer: 0, explanation: 'IMD dilakukan segera setelah lahir dengan meletakkan bayi di dada ibu.'),
   Question(id: 'o6', category: QuizCategory.orangTua, difficulty: Difficulty.sedang,
-      text: 'Jika GroWell menampilkan peringatan risiko stunting, langkah terbaik adalah…',
+      text: 'Jika Growell menampilkan peringatan risiko stunting, langkah terbaik adalah…',
       options: ['Mengabaikan', 'Berkonsultasi dengan tenaga kesehatan', 'Mengurangi makan anak', 'Menunggu satu tahun'],
       answer: 1, explanation: 'Peringatan perlu ditindaklanjuti dengan konsultasi; aplikasi tidak menegakkan diagnosis.'),
   Question(id: 'o7', category: QuizCategory.orangTua, difficulty: Difficulty.sedang,

@@ -36,8 +36,10 @@ class ParentHome extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(GwSpace.screen, GwSpace.s3, GwSpace.screen, GwSpace.s8),
         children: [
-          _HomeHeader(child: child, kids: kids, notifCount: ref.watch(notificationsProvider).length),
-          const SizedBox(height: GwSpace.s5),
+          _HomeHeader(user: user, notifCount: ref.watch(notificationsProvider).length),
+          const SizedBox(height: GwSpace.s4),
+          _ChildSwitcher(child: child, kids: kids),
+          const SizedBox(height: GwSpace.s4),
           MeasurementCard(child: child),
           const SizedBox(height: GwSpace.s6),
           SectionHeader('Hari ini untuk ${child.name}', trailing: done == tasks.length ? 'Semua selesai' : '$done dari ${tasks.length} selesai'),
@@ -47,6 +49,7 @@ class ParentHome extends ConsumerWidget {
             const SectionHeader('Jadwal berikutnya'),
             AppointmentBanner(appointment: appt),
           ],
+          RecommendationCard(childId: child.id),
           const SizedBox(height: GwSpace.s4),
           GrowthSummaryCard(child: child),
           const SizedBox(height: GwSpace.s6),
@@ -57,7 +60,7 @@ class ParentHome extends ConsumerWidget {
             child: Column(children: [
               _ServiceRow(Icons.alarm_rounded, 'Pengingat jadwal', 'Posyandu, imunisasi, vitamin, kontrol dokter',
                   () => context.push('/reminders')),
-              _ServiceRow(Icons.forum_rounded, 'Asisten Ahli Gizi', 'AI pendamping gizi anak (simulasi)', () => context.push('/assistant')),
+              _ServiceRow(Icons.forum_rounded, 'Asisten Ahli Gizi', 'Tanya seputar gizi & MPASI, dijawab AI', () => context.push('/assistant')),
               _ServiceRow(Icons.insights_rounded, 'Laporan Gizi Harian', 'Tren kalori, protein, karbo, lemak & serat',
                   () => context.push('/child/${child.id}/nutrition')),
               _ServiceRow(Icons.restaurant_menu_rounded, 'Rekomendasi Makanan', 'Menu MPASI sesuai usia ${child.name}',
@@ -123,36 +126,32 @@ List<DailyTask> _dailyTasks(BuildContext context, Child child, List<Measurement>
   return tasks;
 }
 
-class _HomeHeader extends ConsumerWidget {
-  const _HomeHeader({required this.child, required this.kids, required this.notifCount});
+/// Sapaan sesuai jam (WIB perangkat).
+String greeting(DateTime now) => switch (now.hour) {
+      >= 4 && < 11 => 'Selamat pagi',
+      >= 11 && < 15 => 'Selamat siang',
+      >= 15 && < 18 => 'Selamat sore',
+      _ => 'Selamat malam',
+    };
 
-  final Child child;
-  final List<Child> kids;
+/// Kepala beranda: foto orang tua (ketuk = Pengaturan), sapaan + nama, notifikasi.
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({required this.user, required this.notifCount});
+
+  final AppUser user;
   final int notifCount;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final first = user.name.trim().split(RegExp(r'\s+')).first;
     return Row(children: [
-      _Initial(child.name),
+      UserAvatar(user: user, size: 48, tooltip: 'Pengaturan', onTap: () => context.push('/settings')),
       const SizedBox(width: GwSpace.s3),
       Expanded(
-        child: Semantics(
-          button: true,
-          label: 'Ganti anak',
-          child: InkWell(
-            borderRadius: GwRadius.rMd,
-            onTap: () => _showChildPicker(context, ref, kids, child),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Flexible(
-                  child: Text(child.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: GwText.titleL.copyWith(color: GwColors.textPrimary)),
-                ),
-                const Icon(Icons.expand_more_rounded, color: GwColors.textMuted),
-              ]),
-              Text('${fmtAge(child.ageDays)} · ganti anak', style: GwText.caption.copyWith(color: GwColors.textMuted)),
-            ]),
-          ),
-        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(greeting(DateTime.now()), style: GwText.caption.copyWith(color: GwColors.textMuted)),
+          Text(first, maxLines: 1, overflow: TextOverflow.ellipsis, style: GwText.titleL.copyWith(color: GwColors.textPrimary)),
+        ]),
       ),
       Badge(
         isLabelVisible: notifCount > 0,
@@ -164,20 +163,54 @@ class _HomeHeader extends ConsumerWidget {
   }
 }
 
-class _Initial extends StatelessWidget {
-  const _Initial(this.name, {this.size = 44});
+/// Anak yang sedang dipantau: foto (ketuk = ganti foto) + nama & umur (ketuk = ganti anak).
+class _ChildSwitcher extends ConsumerWidget {
+  const _ChildSwitcher({required this.child, required this.kids});
 
-  final String name;
-  final double size;
+  final Child child;
+  final List<Child> kids;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(color: GwColors.brand, shape: BoxShape.circle),
-        child: Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: GwText.titleS.copyWith(color: GwColors.onBrand)),
-      );
+  Widget build(BuildContext context, WidgetRef ref) {
+    return LeafCard(
+      small: true,
+      padding: const EdgeInsets.symmetric(horizontal: GwSpace.s3, vertical: GwSpace.s3),
+      child: Row(children: [
+        ChildAvatar(
+          child: child,
+          size: 52,
+          editBadge: true,
+          tooltip: 'Ganti foto ${child.name}',
+          onTap: () => changeChildPhoto(context, ref, child),
+        ),
+        const SizedBox(width: GwSpace.s3),
+        Expanded(
+          child: Semantics(
+            button: true,
+            label: 'Ganti anak',
+            child: InkWell(
+              borderRadius: GwRadius.rMd,
+              onTap: () => _showChildPicker(context, ref, kids, child),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: GwSpace.s1),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(child.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: GwText.titleM.copyWith(color: GwColors.textPrimary)),
+                      Text('${fmtAge(child.ageDays)} · ${child.posyandu}',
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: GwText.caption.copyWith(color: GwColors.textMuted)),
+                    ]),
+                  ),
+                  if (kids.length > 1) Text('Ganti', style: GwText.label.copyWith(color: GwColors.brand)),
+                  const Icon(Icons.expand_more_rounded, color: GwColors.brand),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
 }
 
 void _showChildPicker(BuildContext context, WidgetRef ref, List<Child> kids, Child current) {
@@ -194,7 +227,7 @@ void _showChildPicker(BuildContext context, WidgetRef ref, List<Child> kids, Chi
           for (final k in kids)
             ListTile(
               shape: const RoundedRectangleBorder(borderRadius: GwRadius.rMd),
-              leading: _Initial(k.name, size: 36),
+              leading: ChildAvatar(child: k, size: 36),
               title: Text(k.name, style: GwText.label),
               subtitle: Text(fmtAge(k.ageDays), style: GwText.caption.copyWith(color: GwColors.textMuted)),
               trailing: k.id == current.id ? const Icon(Icons.check_rounded, color: GwColors.brand) : null,
@@ -230,15 +263,56 @@ class AppointmentBanner extends ConsumerWidget {
         .inDays;
     final when = days == 0 ? 'Hari ini' : days == 1 ? 'Besok' : 'Dalam $days hari';
     final doctor = ref.watch(usersProvider).where((u) => u.id == appointment.doctorId).firstOrNull;
+    final title = switch (appointment.kind) {
+      VisitKind.kontrol => 'Kontrol ke dokter',
+      VisitKind.video => 'Konsultasi video',
+      VisitKind.telepon => 'Konsultasi telepon',
+    };
+    final place = appointment.location.trim();
     return Semantics(
-      label: 'Dokter menjadwalkan kontrol pada ${fmtDmy(appointment.date)}',
+      label: '$title pada ${fmtDmy(appointment.date)} pukul ${fmtTime(appointment.date)}',
       child: ScheduleTicket(
         date: appointment.date,
-        title: 'Kontrol ke dokter',
-        subtitle: doctor?.name ?? 'Tenaga kesehatan',
-        note: when,
+        title: title,
+        subtitle: '${doctor?.name ?? 'Tenaga kesehatan'} · ${fmtTime(appointment.date)} WIB',
+        note: place.isEmpty ? when : '$when · $place',
         onTap: () => context.go('/app?tab=2'),
       ),
+    );
+  }
+}
+
+/// Rekomendasi gizi terbaru dari tenaga kesehatan (v0.7).
+class RecommendationCard extends ConsumerWidget {
+  const RecommendationCard({super.key, required this.childId});
+  final String childId;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final r = ref.watch(latestRecommendationProvider(childId));
+    if (r == null) return const SizedBox.shrink();
+    final doc = ref.watch(usersProvider).where((u) => u.id == r.doctorId).firstOrNull;
+    return Padding(
+      padding: const EdgeInsets.only(top: GwSpace.s6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SectionHeader('Rekomendasi gizi', trailing: fmtDate(r.date)),
+        LeafCard(
+          padding: const EdgeInsets.all(GwSpace.s4),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (doc != null)
+              UserAvatar(user: doc, size: 40)
+            else
+              const IconCircle(Icons.restaurant_menu_rounded, background: GwColors.giziBg, foreground: GwColors.giziFg, bordered: false),
+            const SizedBox(width: GwSpace.s3),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Dari ${doc?.name ?? 'tenaga kesehatan'}', style: GwText.label.copyWith(color: GwColors.textPrimary)),
+                const SizedBox(height: GwSpace.s1),
+                Text(r.body, style: GwText.bodyM.copyWith(color: GwColors.textSecondary)),
+              ]),
+            ),
+          ]),
+        ),
+      ]),
     );
   }
 }

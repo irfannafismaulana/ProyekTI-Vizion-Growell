@@ -59,16 +59,16 @@ class _Label extends StatelessWidget {
 
 InputDecoration _panelInput(String hint, {Widget? suffix}) => InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF8A8F98)),
+      hintStyle: const TextStyle(color: Color(0xFF8E9C96)),
       filled: true,
       fillColor: Colors.white,
       isDense: false,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       suffixIcon: suffix,
       errorStyle: const TextStyle(color: Color(0xFFFFE4E6), fontWeight: FontWeight.w600),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFD1D5DB))),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFD1D5DB))),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF93C5FD), width: 2)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFCDD3CC))),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFCDD3CC))),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF9BD0C7), width: 2)),
     );
 
 class _PanelField extends StatefulWidget {
@@ -521,11 +521,11 @@ class _PendingVerificationPageState extends ConsumerState<PendingVerificationPag
       subtitle: 'Status aktivasi akun',
       children: [
         nk.Panel(
-          color: revision ? const Color(0xFFFFF0F0) : nk.NakesColors.lightBlue,
+          color: revision ? const Color(0xFFFFF0F0) : nk.NakesColors.brandSoft,
           children: [
             Text(
               revision ? 'Dokumen perlu diperbaiki' : (hasDoc ? 'Dokumen diterima' : 'Dokumen STR belum diunggah'),
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: revision ? nk.NakesColors.red : nk.NakesColors.blue),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: revision ? nk.NakesColors.red : nk.NakesColors.brand),
             ),
             Text(revision
                 ? (u?.strReviewNote ?? '')

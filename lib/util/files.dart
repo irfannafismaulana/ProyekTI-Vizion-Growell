@@ -44,3 +44,15 @@ Future<PickedBytes?> pickStrDocument() async {
   if (err != null) throw ArgumentError(err);
   return PickedBytes(bytes: bytes, name: f.name, mime: _strMimes[f.name.split('.').last.toLowerCase()]!);
 }
+
+/// Foto profil (v0.8): JPG/PNG/WEBP maks. 3 MB.
+const photoMaxBytes = 3 * 1024 * 1024;
+
+String? validatePhoto(PickedBytes file) {
+  if (mimeOfImage(file.name) == null && !const {'image/jpeg', 'image/png', 'image/webp'}.contains(file.mime)) {
+    return 'Foto harus berformat JPG, PNG, atau WEBP.';
+  }
+  if (file.bytes.isEmpty) return 'Berkas kosong. Pilih ulang foto.';
+  if (file.bytes.length > photoMaxBytes) return 'Ukuran foto maksimal 3 MB.';
+  return null;
+}

@@ -83,7 +83,7 @@ void main() {
   group('Rekomendasi gizi', () {
     testWidgets('nakes menulis rekomendasi → tampil di beranda orang tua', (tester) async {
       final c = await pumpApp(tester, loginAs: 'u_rani');
-      expect(find.textContaining('Rekomendasi dari dr. Sarah'), findsOneWidget, reason: 'rekomendasi contoh');
+      expect(find.textContaining('Dari dr. Sarah'), findsOneWidget, reason: 'rekomendasi contoh');
       expect(
         () => c.read(recommendationsProvider.notifier).add(actor: c.read(usersProvider.notifier).byId('u_rani'), childId: 'c_abiyu', body: 'x'),
         throwsA(isA<AccessDenied>()),

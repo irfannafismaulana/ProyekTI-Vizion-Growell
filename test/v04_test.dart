@@ -38,7 +38,7 @@ void main() {
 
     testWidgets('catat makanan manual: pilih menu, ubah porsi, simpan ke laporan', (tester) async {
       final c = await pumpApp(tester, loginAs: 'u_rani');
-      await tester.tap(find.textContaining('ganti anak'));
+      await tester.tap(find.bySemanticsLabel(RegExp('^Ganti anak')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Alya'));
       await tester.pumpAndSettle();

@@ -139,6 +139,7 @@ class SupabaseBackend {
           workplace: r['workplace'] as String?,
           strDocumentPath: r['str_document_path'] as String?,
           strReviewNote: r['str_review_note'] as String?,
+          avatarPath: r['avatar_path'] as String?,
         ),
     ];
   }
@@ -158,6 +159,7 @@ class SupabaseBackend {
           birthDate: DateTime.parse(r['birth_date'] as String),
           posyandu: r['posyandu'] as String,
           region: regionOfPosyandu[r['posyandu']] ?? '-',
+          photoPath: r['photo_path'] as String?,
         ),
     ];
     final byId = {for (final c in kids) c.id: c};
@@ -335,6 +337,35 @@ class SupabaseBackend {
     await client.storage.from(strBucket).uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime));
     await client.from('profiles').update({'str_document_path': path, 'str_review_note': null}).eq('id', userId!);
     return path;
+  }
+
+  // ------------------------------------------------------------ Foto profil (v0.8)
+  static const avatarBucket = 'avatars';
+
+  /// Unggah foto ke folder `u/<id pengguna>` atau `c/<id anak>`; mengembalikan jalurnya.
+  Future<String> uploadPhoto({required String folder, required Uint8List bytes, required String mime, required String extension}) async {
+    final path = '$folder/${DateTime.now().millisecondsSinceEpoch}.$extension';
+    await client.storage.from(avatarBucket).uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime, upsert: true));
+    return path;
+  }
+
+  Future<void> removePhoto(String path) async {
+    await client.storage.from(avatarBucket).remove([path]);
+  }
+
+  Future<void> setAvatarPath(String? path) => client.from('profiles').update({'avatar_path': path}).eq('id', userId!);
+
+  Future<void> setChildPhotoPath(String childId, String? path) =>
+      client.from('children').update({'photo_path': path}).eq('id', childId);
+
+  Future<void> updateProfile({required String name, String? workplace}) => client
+      .from('profiles')
+      .update({'name': name, 'workplace': ?workplace}).eq('id', userId!);
+
+  /// Ganti kata sandi pengguna yang sedang masuk: cek sandi lama dengan masuk ulang, lalu perbarui.
+  Future<void> changePassword({required String email, required String current, required String next}) async {
+    await client.auth.signInWithPassword(email: email, password: current);
+    await client.auth.updateUser(UserAttributes(password: next));
   }
 
   /// Tautan sementara untuk berkas privat (dicek RLS Storage).

@@ -110,12 +110,12 @@ void main() {
     expect(find.textContaining('Ukuran terakhir'), findsOneWidget);
     expect(find.text('Panjang menurut umur (z-score WHO)'), findsOneWidget);
     expect(find.text('Hari ini untuk Abiyu'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('Dokter menjadwalkan kontrol')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Kontrol ke dokter pada')), findsOneWidget);
     expect(find.text('Ringkasan Tumbuh Kembang'), findsOneWidget);
     expect(find.text('Asisten Ahli Gizi'), findsOneWidget);
 
     // Ganti anak lewat header.
-    await tester.tap(find.textContaining('ganti anak'));
+    await tester.tap(find.bySemanticsLabel(RegExp('^Ganti anak')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Alya'));
     await tester.pumpAndSettle();

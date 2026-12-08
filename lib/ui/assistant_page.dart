@@ -196,7 +196,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         ),
         Expanded(
           child: ListView(controller: _scroll, padding: const EdgeInsets.all(16), children: [
-            _bubble(AssistantReply('Halo! Saya asisten gizi GroWell${child == null ? '' : ' untuk ${child.name} (${fmtAge(child.ageDays)})'}. '
+            _bubble(AssistantReply('Halo! Saya asisten gizi Growell${child == null ? '' : ' untuk ${child.name} (${fmtAge(child.ageDays)})'}. '
                 'Mau tanya apa hari ini?'), false),
             for (final m in _msgs) _bubble(m.reply, m.mine),
             if (_thinking)
@@ -229,7 +229,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
                 decoration: InputDecoration(
                   hintText: 'Tulis pertanyaan...',
                   filled: true,
-                  fillColor: const Color(0xFFF3F4F6),
+                  fillColor: const Color(0xFFEEF1EC),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
                 ),
@@ -259,7 +259,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         margin: const EdgeInsets.symmetric(vertical: 6),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         decoration: BoxDecoration(
-          color: mine ? brandBlue : const Color(0xFFF1F5F9),
+          color: mine ? brandBlue : const Color(0xFFEEF1EC),
           borderRadius: BorderRadius.circular(18),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

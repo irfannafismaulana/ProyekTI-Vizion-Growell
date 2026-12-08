@@ -6,7 +6,7 @@
 | Versi aplikasi | v0.7 (`growell_app_v0.7/`) |
 | Tanggal | 23 November 2026 (diperbarui 9 Desember 2026) |
 | Pemilik | Tim GroWell (Vizion) — backend: Muhammad Farid Irham |
-| Status | Fase 1–4 dikerjakan di v0.6; v0.7: tampilan nakes desain Tenakes (F15) + fitur foto/AI makanan dihapus (F3, F7, F10); fase 5–6 direncanakan |
+| Status | Fase 1–4 dikerjakan di v0.6; v0.7: tampilan nakes desain Tenakes (F15) + fitur foto/AI makanan dihapus (F3, F7, F10); v0.8: tema teal v2 seluruh aplikasi, foto profil & Pengaturan (F16); fase 5–6 direncanakan |
 
 Dokumen ini mendaftar fitur GroWell yang **masih simulasi / hanya untuk pengujian** di prototype v0.5, lalu menjelaskan apa yang dibutuhkan agar fitur itu benar-benar berjalan (live) untuk pengguna sungguhan: kebutuhan fungsional, desain teknis, kriteria penerimaan, dan apa yang harus disiapkan tim (akun/kunci layanan).
 
@@ -34,6 +34,7 @@ Prototype v0.5 sudah memakai Supabase sungguhan untuk data inti (akun, anak, pen
 | F12 | Reels bawaan, suka & komentar | Sampul + progres palsu, angka contoh | Video nakes asli + tabel komentar & hitungan suka | 5 |
 | F13 | Konten (artikel, soal kuis, aturan status) | Draf, belum ditinjau nakes | Ditinjau & disahkan nakes; bank soal ≥ 100 | 6 |
 | F15 | Tampilan & alur tenaga kesehatan (desain "GROWELL DASHBOARD TENAKES") | Dashboard sederhana, tanpa jadwal video/telepon | Port `growell_frontend`: dashboard 4 status, filter posyandu, jadwal video/telepon/kontrol (bentrok 30 menit, ubah/batal/selesai), rekomendasi gizi, antrean, ekspor CSV/PDF, status STR "perlu perbaikan" — **selesai v0.7** | 4 |
+| F16 | Foto profil & Pengaturan akun | Tidak ada foto; tab Profil hanya menampilkan data | Foto orang tua/nakes/anak di bucket privat `avatars`, halaman Pengaturan (data diri, kata sandi, pengingat) — **selesai v0.8** | 4 |
 | F14 | Infrastruktur produksi | Supabase gratis (dijeda setelah 7 hari tidak aktif) | Paket Pro / keep-alive, backup, monitoring | 6 |
 
 ---
@@ -158,13 +159,26 @@ Tidak dijadikan fitur ukur: akurasi dari foto biasa tidak memadai untuk keputusa
 
 ---
 
+## 6c. F16 — Foto profil & Pengaturan (v0.8)
+
+| Bagian | Fungsi | Backend |
+|---|---|---|
+| Foto pengguna | Orang tua, remaja, nakes, admin memasang/menghapus foto (kamera atau galeri, JPG/PNG/WEBP ≤ 3 MB) | Bucket privat `avatars`, jalur `u/<id>/…`, kolom `profiles.avatar_path` |
+| Foto anak | Orang tua memasang foto tiap anak dari beranda atau Pengaturan | Jalur `c/<id anak>/…`, kolom `children.photo_path` |
+| Hak lihat | Foto anak: orang tuanya + nakes terverifikasi + admin. Foto pengguna: yang boleh melihat profilnya (nakes terverifikasi terlihat semua orang; orang tua terlihat nakes & lawan bicara) | RLS Storage + fungsi `can_see_profile`; ditampilkan lewat signed URL 1 jam |
+| Pengaturan | Data diri (nama; tempat praktik untuk nakes), ganti kata sandi (wajib sandi lama, minimal 8 karakter), data anak, pengingat jadwal, privasi, tentang, keluar | `auth.updateUser`, update `profiles` |
+
+**Kriteria terima.** Foto muncul lagi setelah aplikasi dimuat ulang dan di perangkat lain; orang tua lain tidak bisa membuka foto anak/profil yang bukan haknya (diuji pgTAP + API Storage).
+
+---
+
 ## 6b. F15 — Tampilan tenaga kesehatan (v0.7)
 
 Sumber: proyek frontend `growell_frontend` (desain Figma "GROWELL DASHBOARD TENAKES", 33 frame) yang memakai data demo lokal. Di v0.7 tampilannya dipindahkan ke aplikasi utama dan disambungkan ke Supabase.
 
 | Bagian | Fungsi | Backend |
 |---|---|---|
-| Navigasi | Dashboard / Konsultasi / Pesan / Menu, warna #155DFC, font Inter | — |
+| Navigasi | Dashboard / Konsultasi / Pesan / Menu; sejak v0.8 memakai token v2 (teal, Plus Jakarta Sans) | — |
 | Dashboard | Total anak, Indikasi stunting (TB/U < -2 SD), Perlu perhatian, Sesuai acuan, Belum diukur; filter posyandu; prioritas pemantauan | Dihitung dari z-score WHO pengukuran nyata |
 | Data baduta | Cari nama anak/orang tua, filter status, detail anak, grafik WHO, laporan gizi 7 hari vs AKG | RLS: nakes terverifikasi membaca |
 | Rekomendasi gizi | Nakes menulis; riwayat; tampil di beranda orang tua | Tabel `child_recommendations` |

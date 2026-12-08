@@ -18,7 +18,12 @@ String nakesStatusOf(Measurement? m) {
   return statusOf(m.result).status == GrowthStatus.normal ? 'Sesuai acuan' : 'Perlu perhatian';
 }
 
-int _rank(String s) => switch (s) { 'Indikasi stunting' => 0, 'Perlu perhatian' => 1, 'Belum diukur' => 2, _ => 3 };
+int _rank(String s) => switch (s) {
+  'Indikasi stunting' => 0,
+  'Perlu perhatian' => 1,
+  'Belum diukur' => 2,
+  _ => 3,
+};
 
 /// Satu baris anak binaan untuk dashboard, daftar, dan ekspor.
 class ChildRow {
@@ -42,16 +47,17 @@ final nakesPosyanduProvider = NotifierProvider<NakesPosyanduFilter, String?>(Nak
 /// Semua anak yang terlihat oleh nakes (RLS), urut prioritas: stunting → perlu perhatian → belum diukur → sesuai.
 final nakesAllRowsProvider = Provider<List<ChildRow>>((ref) {
   final users = {for (final u in ref.watch(usersProvider)) u.id: u.name};
-  final rows = [
-    for (final c in ref.watch(childrenProvider))
-      () {
-        final last = ref.watch(childMeasurementsProvider(c.id)).lastOrNull;
-        return ChildRow(child: c, parentName: users[c.parentId] ?? 'Orang tua', last: last, status: nakesStatusOf(last));
-      }(),
-  ]..sort((a, b) {
-      final r = _rank(a.status).compareTo(_rank(b.status));
-      return r != 0 ? r : a.child.name.compareTo(b.child.name);
-    });
+  final rows =
+      [
+        for (final c in ref.watch(childrenProvider))
+          () {
+            final last = ref.watch(childMeasurementsProvider(c.id)).lastOrNull;
+            return ChildRow(child: c, parentName: users[c.parentId] ?? 'Orang tua', last: last, status: nakesStatusOf(last));
+          }(),
+      ]..sort((a, b) {
+        final r = _rank(a.status).compareTo(_rank(b.status));
+        return r != 0 ? r : a.child.name.compareTo(b.child.name);
+      });
   return rows;
 });
 

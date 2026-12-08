@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
         if (me.role !== "admin") return fail(403, "forbidden", "Hanya admin.");
         const { data: p } = await admin.from("profiles").select("id, verified").eq("id", body.user_id).maybeSingle();
         if (!p?.verified) return fail(409, "stale", "Akun belum terverifikasi.");
-        return json(await sendToUser(admin, p.id, { title: "STR terverifikasi", body: "Akun GroWell Anda sudah aktif. Dashboard dan konsultasi kini bisa digunakan.", route: "/app" }));
+        return json(await sendToUser(admin, p.id, { title: "STR terverifikasi", body: "Akun Growell Anda sudah aktif. Dashboard dan konsultasi kini bisa digunakan.", route: "/app" }));
       }
       default:
         return fail(400, "bad_request", "type tidak dikenal.");

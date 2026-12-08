@@ -2,7 +2,6 @@ import '../models.dart';
 
 /// DRAF KONTEN — ditulis untuk prototype dan WAJIB ditinjau tenaga kesehatan
 /// sebelum dipublikasikan (ER-3.1).
-const draftNotice = 'Draf konten prototype — belum ditinjau tenaga kesehatan.';
 
 const articles = <Article>[
   Article(
@@ -93,7 +92,7 @@ const articles = <Article>[
     audience: {Role.parent},
     body: 'Di posyandu, berat badan dan panjang/tinggi badan anak diukur setiap bulan lalu dibandingkan dengan standar '
         'pertumbuhan. Dari pengukuran rutin, gangguan pertumbuhan dapat terlihat sebelum terlambat.\n\n'
-        'Catat hasil pengukuran di GroWell agar grafik pertumbuhan anak terlihat dari waktu ke waktu. Bila muncul '
+        'Catat hasil pengukuran di Growell agar grafik pertumbuhan anak terlihat dari waktu ke waktu. Bila muncul '
         'peringatan risiko stunting, segera konsultasikan dengan tenaga kesehatan.',
   ),
   Article(
@@ -139,7 +138,7 @@ const reels = <Reel>[
     likes: 980,
     comments: 64,
     audience: {Role.parent},
-    colors: [0xFF7FB2FF, 0xFF2E7EFE],
+    colors: [0xFF5FB3A8, 0xFF1A7A72],
     articleId: 'a7',
   ),
   Reel(

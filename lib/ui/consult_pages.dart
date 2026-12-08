@@ -15,28 +15,10 @@ import 'common.dart';
 
 export 'consult/consult_home.dart' show ConsultHome;
 
-String _initials(String name) {
-  final parts = name.replaceAll(',', ' ').split(' ').where((p) => p.isNotEmpty).toList();
-  return parts.take(2).map((p) => p[0]).join();
-}
-
 /// "dr. Sarah Wijaya, Sp.A" → "Sp.A"
 String _degree(AppUser u) => u.name.contains(',') ? u.name.split(',').last.trim() : (u.specialty ?? '');
 
 /// Judul halaman v2: teks besar rata kiri di atas latar halaman (tanpa blok warna).
-class _CenteredHeader extends StatelessWidget {
-  const _CenteredHeader(this.title);
-  final String title;
-  @override
-  Widget build(BuildContext context) => SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(GwSpace.screen, GwSpace.s3, GwSpace.screen, GwSpace.s2),
-          child: Align(alignment: Alignment.centerLeft, child: Text(title, style: GwText.titleL.copyWith(color: GwColors.textPrimary))),
-        ),
-      );
-}
-
 // Orang tua: halaman Konsultasi v2 ada di consult/consult_home.dart.
 
 class ConsultNoteTile extends ConsumerWidget {
@@ -102,12 +84,12 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
         toolbarHeight: 68,
         titleSpacing: 0,
         title: Row(children: [
-          const CircleAvatar(radius: 22, backgroundColor: Colors.white, child: Icon(Icons.person_outline, color: brandBlue, size: 26)),
+          UserAvatar(user: other, size: 44),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(other.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
-              Text(isParent ? (other.specialty ?? '') : 'Orang tua', style: const TextStyle(fontSize: 13.5, color: Colors.white70)),
+              Text(isParent ? (other.specialty ?? '') : 'Orang tua', style: GwText.caption.copyWith(color: GwColors.textMuted)),
             ]),
           ),
         ]),
@@ -143,7 +125,7 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
           ]),
         ),
         Container(
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE5E7EB)))),
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE3E7E1)))),
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           child: SafeArea(
             top: false,
@@ -154,9 +136,9 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
                   onSubmitted: (_) => _send(),
                   decoration: InputDecoration(
                     hintText: 'Ketik pesan...',
-                    hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 16),
+                    hintStyle: const TextStyle(color: Color(0xFF8E9C96), fontSize: 16),
                     filled: true,
-                    fillColor: const Color(0xFFF3F4F6),
+                    fillColor: const Color(0xFFEEF1EC),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
                   ),
@@ -192,8 +174,8 @@ class _Incoming extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 300),
           margin: const EdgeInsets.fromLTRB(16, 8, 0, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(text, style: const TextStyle(fontSize: 16, color: Color(0xFF111827), height: 1.45)),
-            if (time != null) Text(fmtTime(time!), style: const TextStyle(fontSize: 11, color: Color(0xFF9CA3AF))),
+            Text(text, style: const TextStyle(fontSize: 16, color: Color(0xFF0E3731), height: 1.45)),
+            if (time != null) Text(fmtTime(time!), style: const TextStyle(fontSize: 11, color: Color(0xFF8E9C96))),
           ]),
         ),
       );
@@ -267,12 +249,12 @@ class _CallPageState extends ConsumerState<CallPage> {
     Widget btn(IconData icon, bool active, VoidCallback onTap, {String? tip}) => Tooltip(
           message: tip ?? '',
           child: Material(
-            color: active ? const Color(0xFFDBEAFE) : Colors.white,
+            color: active ? const Color(0xFFD5EBE6) : Colors.white,
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onTap,
-              child: SizedBox(width: 64, height: 64, child: Icon(icon, color: const Color(0xFF1E88E5), size: 30)),
+              child: SizedBox(width: 64, height: 64, child: Icon(icon, color: const Color(0xFF1A7A72), size: 30)),
             ),
           ),
         );
@@ -308,7 +290,7 @@ class _CallPageState extends ConsumerState<CallPage> {
           Align(
             alignment: const Alignment(0, -0.15),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const CircleAvatar(radius: 64, backgroundColor: Colors.white, child: Icon(Icons.person_outline, color: Color(0xFF1E88E5), size: 70)),
+              UserAvatar(user: d, size: 128),
               const SizedBox(height: 30),
               Text(d.name, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 26)),
               const SizedBox(height: 8),
@@ -345,8 +327,6 @@ class _CallPageState extends ConsumerState<CallPage> {
                   ),
                 ),
               ]),
-              const SizedBox(height: 18),
-              const Text('Simulasi — panggilan belum tersambung ke layanan nyata.', style: TextStyle(color: Colors.white70, fontSize: 12)),
             ]),
           ),
         ]),
@@ -373,7 +353,7 @@ class ConsultNotePage extends ConsumerWidget {
     Widget section(String title, String text, Color bg, Color fg) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.only(top: 22, bottom: 12),
-            child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF111827))),
+            child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF0E3731))),
           ),
           Container(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
@@ -405,11 +385,7 @@ class ConsultNotePage extends ConsumerWidget {
         GwCard(
           padding: const EdgeInsets.all(18),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            CircleAvatar(
-              radius: 28,
-              backgroundColor: const Color(0xFFE5E7EB),
-              child: Text(_initials(doc.name), style: const TextStyle(color: Color(0xFF374151), fontSize: 18, fontWeight: FontWeight.w700)),
-            ),
+            UserAvatar(user: doc, size: 56),
             const SizedBox(width: 16),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -423,8 +399,8 @@ class ConsultNotePage extends ConsumerWidget {
             ),
           ]),
         ),
-        section('Keterangan', n.keterangan, Colors.white, const Color(0xFF374151)),
-        section('Diagnosis', n.diagnosis, const Color(0xFFEFF6FF), const Color(0xFF1E3A8A)),
+        section('Keterangan', n.keterangan, Colors.white, const Color(0xFF4A5A54)),
+        section('Diagnosis', n.diagnosis, const Color(0xFFEEF6F4), const Color(0xFF135F58)),
         section('Resep & Anjuran', n.anjuran, const Color(0xFFFEFCE8), const Color(0xFF854D0E)),
         section('Catatan Penting', n.catatan, const Color(0xFFFDF2F8), const Color(0xFF9D174D)),
         if (appt != null) ...[
@@ -439,7 +415,7 @@ class ConsultNotePage extends ConsumerWidget {
         const SizedBox(height: 24),
         PrimaryButton('Cetak PDF', icon: Icons.print_outlined, onPressed: printPdf),
         const SizedBox(height: 10),
-        const Text('Contoh data fiktif. Ringkasan konsultasi tidak menggantikan pemeriksaan langsung.',
+        const Text('Ringkasan konsultasi tidak menggantikan pemeriksaan langsung.',
             textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: textGray)),
       ]),
     );
@@ -457,7 +433,7 @@ String _latin(String s) => s
     .replaceAll('…', '...');
 
 Future<Uint8List> _pdf(ConsultNote n, AppUser doc, Child? child) async {
-  final d = pw.Document(title: 'Detail Konsultasi - ${n.title}', author: 'GroWell');
+  final d = pw.Document(title: 'Detail Konsultasi - ${n.title}', author: 'Growell');
   pw.Widget sec(String title, String text, PdfColor bg) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
         pw.SizedBox(height: 14),
         pw.Text(title, style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
@@ -472,7 +448,7 @@ Future<Uint8List> _pdf(ConsultNote n, AppUser doc, Child? child) async {
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.all(40),
     build: (c) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
-      pw.Text('GroWell - Detail Konsultasi', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold, color: PdfColor.fromInt(0xFF2E7EFE))),
+      pw.Text('Growell - Detail Konsultasi', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold, color: PdfColor.fromInt(0xFF1A7A72))),
       pw.SizedBox(height: 4),
       pw.Text('Tumbuh Sehat, Tumbuh Hebat', style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
       pw.Divider(),
@@ -481,11 +457,11 @@ Future<Uint8List> _pdf(ConsultNote n, AppUser doc, Child? child) async {
       pw.Text(_latin('${doc.name} - ${doc.specialty ?? ''}')),
       pw.Text(_latin('${fmtDmy(n.date)} ${fmtTime(n.date)}${child == null ? '' : ' - Anak: ${child.name}'}')),
       sec('Keterangan', n.keterangan, PdfColors.grey100),
-      sec('Diagnosis', n.diagnosis, PdfColor.fromInt(0xFFEFF6FF)),
+      sec('Diagnosis', n.diagnosis, PdfColor.fromInt(0xFFEEF6F4)),
       sec('Resep & Anjuran', n.anjuran, PdfColor.fromInt(0xFFFEFCE8)),
       sec('Catatan Penting', n.catatan, PdfColor.fromInt(0xFFFDF2F8)),
       pw.Spacer(),
-      pw.Text('Dokumen prototype GroWell - contoh data fiktif. Tidak menggantikan pemeriksaan langsung.',
+      pw.Text('Dokumen Growell. Ringkasan konsultasi tidak menggantikan pemeriksaan langsung.',
           style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600)),
     ]),
   ));

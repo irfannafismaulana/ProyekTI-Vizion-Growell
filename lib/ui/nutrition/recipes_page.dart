@@ -26,7 +26,7 @@ List<Color> recipeColors(String id) {
   const palettes = [
     [Color(0xFFFFE0C2), Color(0xFFF8B07A)],
     [Color(0xFFD9F2E1), Color(0xFF7CCB97)],
-    [Color(0xFFDCE8FF), Color(0xFF86AEFA)],
+    [Color(0xFFD5EBE6), Color(0xFF7FC2B8)],
     [Color(0xFFFCE1EC), Color(0xFFF29BBE)],
     [Color(0xFFFFF2C2), Color(0xFFF2CB54)],
   ];
@@ -113,7 +113,7 @@ class RecipesPage extends ConsumerWidget {
               TipsBox(
                 title: 'Tips Nutrisi',
                 bg: const Color(0xFFFEF9C3),
-                fg: const Color(0xFF1F2937),
+                fg: const Color(0xFF0E3731),
                 border: const Color(0xFFFDE047),
                 items: [
                   'Berikan makanan dengan protein hewani minimal 2x sehari',
@@ -125,8 +125,6 @@ class RecipesPage extends ConsumerWidget {
               ),
               const SectionTitle('Menu Rekomendasi'),
               for (final r in list) _RecipeCard(recipe: r, childId: childId),
-              const SizedBox(height: 10),
-              const Align(alignment: Alignment.centerLeft, child: DraftBadge(text: 'Draf resep — perlu ditinjau ahli gizi')),
             ],
           ]),
         ),
@@ -155,7 +153,7 @@ class _RecipeCard extends StatelessWidget {
               const Icon(Icons.chevron_right, color: textGray),
             ]),
             const SizedBox(height: 4),
-            Text(recipe.description, style: const TextStyle(color: Color(0xFF4B5563), fontSize: 14)),
+            Text(recipe.description, style: const TextStyle(color: Color(0xFF4A5A54), fontSize: 14)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
               const Icon(Icons.schedule, size: 16, color: textGray),
@@ -208,18 +206,18 @@ class RecipeDetailPage extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 18, 18, 36),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(r.name, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Color(0xFF111827))),
+            Text(r.name, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Color(0xFF0E3731))),
             const SizedBox(height: 12),
             Wrap(spacing: 16, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.schedule, color: Color(0xFF4B5563)),
+                const Icon(Icons.schedule, color: Color(0xFF4A5A54)),
                 const SizedBox(width: 6),
-                Text('${r.minutes} menit', style: const TextStyle(fontSize: 15.5, color: Color(0xFF4B5563))),
+                Text('${r.minutes} menit', style: const TextStyle(fontSize: 15.5, color: Color(0xFF4A5A54))),
               ]),
               Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.people_outline, color: Color(0xFF4B5563)),
+                const Icon(Icons.people_outline, color: Color(0xFF4A5A54)),
                 const SizedBox(width: 6),
-                Text('${r.servings} porsi', style: const TextStyle(fontSize: 15.5, color: Color(0xFF4B5563))),
+                Text('${r.servings} porsi', style: const TextStyle(fontSize: 15.5, color: Color(0xFF4A5A54))),
               ]),
               Row(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.restaurant, color: brandBlue),
@@ -234,7 +232,7 @@ class RecipeDetailPage extends ConsumerWidget {
               tag('Untuk Anak ${r.minMonths}–${r.maxMonths} bln'),
             ]),
             heading('Deskripsi', icon: Icons.restaurant_menu),
-            Text(r.description, style: const TextStyle(fontSize: 15.5, color: Color(0xFF374151))),
+            Text(r.description, style: const TextStyle(fontSize: 15.5, color: Color(0xFF4A5A54))),
             const SizedBox(height: 6),
             Text('Tekstur: ${r.texture}', style: const TextStyle(color: textGray)),
             heading('Informasi Gizi (per porsi)'),
@@ -246,7 +244,7 @@ class RecipeDetailPage extends ConsumerWidget {
               crossAxisSpacing: 12,
               childAspectRatio: 2.4,
               children: [
-                MacroTile(label: 'Protein', value: '${fmtG(n.protein)}g', color: const Color(0xFF1D5BF6), bg: const Color(0xFFEEF4FF)),
+                MacroTile(label: 'Protein', value: '${fmtG(n.protein)}g', color: const Color(0xFF1A7A72), bg: const Color(0xFFEEF6F4)),
                 MacroTile(label: 'Karbohidrat', value: '${fmtG(n.carb)}g', color: const Color(0xFF16A34A), bg: const Color(0xFFEFFBF2)),
                 MacroTile(label: 'Lemak', value: '${fmtG(n.fat)}g', color: const Color(0xFFCA8A04), bg: const Color(0xFFFEFCE8)),
                 MacroTile(label: 'Serat', value: '${fmtG(n.fiber)}g', color: const Color(0xFF9333EA), bg: const Color(0xFFFAF5FF)),
@@ -273,8 +271,6 @@ class RecipeDetailPage extends ConsumerWidget {
             const SizedBox(height: 8),
             Text('Nilai gizi dihitung dari bahan per porsi (tabel pangan perkiraan). Bahan untuk ${r.servings} porsi.',
                 style: const TextStyle(color: textGray, fontSize: 12.5)),
-            const SizedBox(height: 8),
-            const DraftBadge(text: 'Draf resep — perlu ditinjau ahli gizi'),
             if (childId != null) ...[
               const SizedBox(height: 22),
               PrimaryButton('Catat sebagai Makanan Hari Ini', icon: Icons.playlist_add, onPressed: () {
@@ -303,7 +299,7 @@ class _Bullet extends StatelessWidget {
         child: Row(children: [
           const CircleAvatar(radius: 6, backgroundColor: brandBlue),
           const SizedBox(width: 16),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 15.5, color: Color(0xFF374151)))),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 15.5, color: Color(0xFF4A5A54)))),
         ]),
       );
 }

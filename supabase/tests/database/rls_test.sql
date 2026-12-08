@@ -2,7 +2,7 @@
 -- Memastikan aturan SRS ditegakkan di server, bukan hanya di aplikasi.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(58);
+select plan(72);
 
 -- id akun demo (lihat supabase/seed.sql)
 \set rani   '''10000000-0000-4000-8000-000000000001'''
@@ -166,6 +166,42 @@ select lives_ok($$ insert into public.consult_threads (parent_id, doctor_id) val
 select set_config('request.jwt.claims', json_build_object('sub', :dina, 'role', 'authenticated')::text, true);
 select throws_ok($$ insert into public.consult_threads (parent_id, doctor_id) values ('10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000004') $$,
                  '42501', null, 'remaja tidak bisa membuka percakapan sebagai nakes');
+
+-- ------------------------------------------------------------ Foto profil & anak (v0.8)
+select set_config('request.jwt.claims', json_build_object('sub', :rani, 'role', 'authenticated')::text, true);
+select lives_ok($$ update public.profiles set avatar_path = 'u/10000000-0000-4000-8000-000000000001/a.jpg' where id = '10000000-0000-4000-8000-000000000001' $$,
+                'orang tua memasang foto profil di foldernya sendiri');
+select throws_ok($$ update public.profiles set avatar_path = 'u/10000000-0000-4000-8000-000000000014/a.jpg' where id = '10000000-0000-4000-8000-000000000001' $$,
+                 '23514', null, 'jalur foto profil harus di folder pemilik');
+select lives_ok($$ update public.children set photo_path = 'c/c_abiyu/a.jpg' where id = 'c_abiyu' $$, 'orang tua memasang foto anaknya');
+select throws_ok($$ update public.children set photo_path = 'c/c_alya/a.jpg' where id = 'c_abiyu' $$,
+                 '23514', null, 'jalur foto anak harus di folder anak tersebut');
+select lives_ok($$ insert into storage.objects (bucket_id, name) values ('avatars', 'u/10000000-0000-4000-8000-000000000001/a.jpg') $$,
+                'orang tua mengunggah foto profil sendiri');
+select lives_ok($$ insert into storage.objects (bucket_id, name) values ('avatars', 'c/c_abiyu/a.jpg') $$,
+                'orang tua mengunggah foto anaknya');
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('avatars', 'u/10000000-0000-4000-8000-000000000014/x.jpg') $$,
+                 '42501', null, 'tidak bisa mengunggah ke folder foto pengguna lain');
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('avatars', 'c/c_rafa/x.jpg') $$,
+                 '42501', null, 'tidak bisa mengunggah foto anak orang lain');
+
+select set_config('request.jwt.claims', json_build_object('sub', :sarah, 'role', 'authenticated')::text, true);
+select lives_ok($$ insert into storage.objects (bucket_id, name) values ('avatars', 'u/10000000-0000-4000-8000-000000000014/s.jpg') $$,
+                'nakes mengunggah foto profil sendiri');
+select is((select count(*)::int from storage.objects where bucket_id = 'avatars' and name = 'c/c_abiyu/a.jpg'), 1,
+          'nakes terverifikasi melihat foto anak binaan');
+
+select set_config('request.jwt.claims', json_build_object('sub', '10000000-0000-4000-8000-000000000002', 'role', 'authenticated')::text, true);
+select is((select count(*)::int from storage.objects where bucket_id = 'avatars' and name like 'c/%'), 0,
+          'orang tua lain tidak melihat foto anak orang lain');
+select is((select count(*)::int from storage.objects where bucket_id = 'avatars' and name like 'u/10000000-0000-4000-8000-000000000014/%'), 1,
+          'orang tua melihat foto nakes terverifikasi (daftar Konsultasi)');
+select is((select count(*)::int from storage.objects where bucket_id = 'avatars' and name like 'u/10000000-0000-4000-8000-000000000001/%'), 0,
+          'orang tua tidak melihat foto profil orang tua lain');
+
+select set_config('request.jwt.claims', json_build_object('sub', :sarah, 'role', 'authenticated')::text, true);
+select is((select count(*)::int from storage.objects where bucket_id = 'avatars' and name like 'u/10000000-0000-4000-8000-000000000001/%'), 1,
+          'nakes melihat foto profil orang tua');
 
 -- ------------------------------------------------------------ Pengguna anonim
 reset role;

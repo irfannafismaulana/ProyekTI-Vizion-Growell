@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../data/seed.dart' show posyanduList, regionOfPosyandu;
 import '../../state/providers.dart';
+import '../settings/settings_page.dart';
+import '../theme/theme.dart';
 import '../video_pages.dart' show NakesVideosPage;
 import 'nakes_children.dart';
 import 'nakes_comm.dart';
@@ -34,36 +37,53 @@ class _NakesHomeState extends ConsumerState<NakesHome> {
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(currentUserProvider)!;
-    final waiting = ref.watch(consultProvider).where((t) => t.doctorId == me.id && t.messages.isNotEmpty && t.messages.last.senderId == t.parentId).length;
+    final waiting = ref
+        .watch(consultProvider)
+        .where((t) => t.doctorId == me.id && t.messages.isNotEmpty && t.messages.last.senderId == t.parentId)
+        .length;
     return NakesPage(
       title: _titles[_tab],
+      onProfileTap: () => context.push('/settings'),
       bottom: SafeArea(
         top: false,
         child: Container(
-          decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: NakesColors.border))),
+          decoration: const BoxDecoration(
+            color: GwColors.surface,
+            border: Border(top: BorderSide(color: NakesColors.border)),
+          ),
           padding: const EdgeInsets.all(12),
-          child: Row(children: [
-            for (var i = 0; i < 4; i++)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      backgroundColor: _tab == i ? NakesColors.lightBlue : Colors.white,
-                      foregroundColor: _tab == i ? NakesColors.blue : NakesColors.muted,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          child: Row(
+            children: [
+              for (var i = 0; i < 4; i++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        backgroundColor: _tab == i ? NakesColors.brandSoft : GwColors.surface,
+                        foregroundColor: _tab == i ? NakesColors.brand : NakesColors.muted,
+                        shape: RoundedRectangleBorder(borderRadius: GwRadius.rMd),
+                      ),
+                      onPressed: () => setState(() => _tab = i),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Badge(isLabelVisible: i == 2 && waiting > 0, label: Text('$waiting'), child: Icon(_icons[i], size: 20)),
+                          const SizedBox(height: 2),
+                          Text(
+                            _labels[i],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GwText.caption.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
                     ),
-                    onPressed: () => setState(() => _tab = i),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Badge(isLabelVisible: i == 2 && waiting > 0, label: Text('$waiting'), child: Icon(_icons[i], size: 20)),
-                      const SizedBox(height: 2),
-                      Text(_labels[i], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-                    ]),
                   ),
                 ),
-              ),
-          ]),
+            ],
+          ),
         ),
       ),
       children: switch (_tab) {
@@ -84,39 +104,42 @@ class _Dashboard extends ConsumerWidget {
     final p = ref.watch(nakesPosyanduProvider);
     int count(String s) => rows.where((r) => r.status == s).length;
     final stats = [
-      ('Total anak', rows.length, NakesColors.blue),
+      ('Total anak', rows.length, NakesColors.brand),
       ('Indikasi stunting', count('Indikasi stunting'), nakesStatusColor('Indikasi stunting')),
       ('Perlu perhatian', count('Perlu perhatian'), nakesStatusColor('Perlu perhatian')),
       ('Sesuai acuan', count('Sesuai acuan'), nakesStatusColor('Sesuai acuan')),
     ];
     Widget stat((String, int, Color) s) => Expanded(
-          child: Panel(children: [
-            Label(s.$1),
-            Text('${s.$2}', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: s.$3)),
-          ]),
-        );
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: spaced([
-      const Label('Rekap pertumbuhan baduta • STR terverifikasi'),
-      for (var row = 0; row < 2; row++)
-        IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            stat(stats[row * 2]),
-            const SizedBox(width: 10),
-            stat(stats[row * 2 + 1]),
-          ]),
+      child: Panel(
+        children: [
+          Label(s.$1),
+          Text('${s.$2}', style: GwText.titleL.copyWith(color: s.$3)),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: spaced([
+        const Label('Rekap pertumbuhan baduta • STR terverifikasi'),
+        for (var row = 0; row < 2; row++)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [stat(stats[row * 2]), const SizedBox(width: 10), stat(stats[row * 2 + 1])],
+            ),
+          ),
+        Label('${count('Belum diukur')} anak belum memiliki pengukuran terkini.'),
+        ActionButton('Wilayah / ${p ?? 'Semua posyandu'}', () => openPage(context, const FilterPage()), secondary: true),
+        ActionButton('Cari nama anak atau orang tua', () => openPage(context, const ChildrenPage()), secondary: true),
+        if (rows.isNotEmpty) ...[const Label('Prioritas pemantauan'), ChildTile(row: rows.first)],
+        ActionButton('Lihat semua anak binaan', () => openPage(context, const ChildrenPage())),
+        ActionButton('Ekspor rekap CSV / PDF', () => openPage(context, const ExportPage()), secondary: true),
+        Text(
+          'Status dihitung dari z-score WHO (Permenkes 2/2020) • indikator perlu ditinjau tenaga kesehatan.',
+          style: GwText.caption.copyWith(color: NakesColors.muted),
         ),
-      Label('${count('Belum diukur')} anak belum memiliki pengukuran terkini.'),
-      ActionButton('Wilayah / ${p ?? 'Semua posyandu'}', () => openPage(context, const FilterPage()), secondary: true),
-      ActionButton('Cari nama anak atau orang tua', () => openPage(context, const ChildrenPage()), secondary: true),
-      if (rows.isNotEmpty) ...[
-        const Label('Prioritas pemantauan'),
-        ChildTile(row: rows.first),
-      ],
-      ActionButton('Lihat semua anak binaan', () => openPage(context, const ChildrenPage())),
-      ActionButton('Ekspor rekap CSV / PDF', () => openPage(context, const ExportPage()), secondary: true),
-      const Text('Status dihitung dari z-score WHO (Permenkes 2/2020) • indikator perlu ditinjau tenaga kesehatan.',
-          style: TextStyle(fontSize: 11, color: NakesColors.muted)),
-    ]));
+      ]),
+    );
   }
 }
 
@@ -145,24 +168,28 @@ class _Menu extends ConsumerWidget {
       ('Video Edukasi', Icons.video_library_outlined, const _VideoPage()),
       ('Antrian Panggilan', Icons.call_outlined, const QueuePage()),
       ('Ekspor Rekap', Icons.download_outlined, const ExportPage()),
+      ('Pengaturan', Icons.settings_outlined, const SettingsPage()),
     ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: spaced([
-      for (final (label, icon, page) in items)
-        FilledButton.tonalIcon(
-          style: FilledButton.styleFrom(
-            backgroundColor: NakesColors.lightBlue,
-            foregroundColor: NakesColors.blue,
-            minimumSize: const Size(double.infinity, 52),
-            alignment: Alignment.centerLeft,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: spaced([
+        for (final (label, icon, page) in items)
+          FilledButton.tonalIcon(
+            style: FilledButton.styleFrom(
+              backgroundColor: NakesColors.brandSoft,
+              foregroundColor: NakesColors.brand,
+              minimumSize: const Size(double.infinity, 52),
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              shape: RoundedRectangleBorder(borderRadius: GwRadius.rMd),
+            ),
+            onPressed: () => openPage(context, page),
+            icon: Icon(icon),
+            label: Text(label),
           ),
-          onPressed: () => openPage(context, page),
-          icon: Icon(icon),
-          label: Text(label),
-        ),
-      ActionButton('Keluar', logout, danger: true),
-    ]));
+        ActionButton('Keluar', logout, danger: true),
+      ]),
+    );
   }
 }
 
@@ -171,9 +198,9 @@ class _VideoPage extends StatelessWidget {
   const _VideoPage();
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Video Edukasi')),
-        body: const NakesVideosPage(),
-      );
+    appBar: AppBar(title: const Text('Video Edukasi')),
+    body: const NakesVideosPage(),
+  );
 }
 
 class FilterPage extends ConsumerStatefulWidget {

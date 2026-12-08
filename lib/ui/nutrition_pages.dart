@@ -229,7 +229,7 @@ class _ManualFoodPageState extends ConsumerState<ManualFoodPage> {
             ),
           _label('Total gizi'),
           Row(children: [
-            Expanded(child: MacroTile(label: 'Kalori', value: '${t.kcal.round()} kkal', color: brandBlue, bg: const Color(0xFFEFF6FF))),
+            Expanded(child: MacroTile(label: 'Kalori', value: '${t.kcal.round()} kkal', color: brandBlue, bg: const Color(0xFFEEF6F4))),
             const SizedBox(width: 10),
             Expanded(child: MacroTile(label: 'Protein', value: '${fmtG(t.protein)} g', color: macroColors['Protein']!.$1, bg: macroColors['Protein']!.$2)),
           ]),
@@ -269,7 +269,7 @@ Future<String?> pickFood(BuildContext context) {
                 prefixIcon: const Icon(Icons.search),
                 hintText: 'Cari, mis. telur, ikan, pisang',
                 filled: true,
-                fillColor: const Color(0xFFF1F5F9),
+                fillColor: const Color(0xFFEEF1EC),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
               ),
               onChanged: (v) => setSheet(() => query = v),
@@ -323,7 +323,7 @@ class _NutritionPageState extends ConsumerState<NutritionPage> {
           ? null
           : FloatingActionButton(
               tooltip: 'Catat makanan',
-              backgroundColor: const Color(0xFF1E88E5),
+              backgroundColor: const Color(0xFF1A7A72),
               foregroundColor: Colors.white,
               shape: const CircleBorder(),
               onPressed: () => context.push('/child/${child.id}/food/manual'),
@@ -442,8 +442,8 @@ class _TabButton extends StatelessWidget {
         height: 46,
         child: TextButton(
           style: TextButton.styleFrom(
-            backgroundColor: selected ? const Color(0xFF2E7EFE) : Colors.transparent,
-            foregroundColor: selected ? Colors.white : const Color(0xFF4B5563),
+            backgroundColor: selected ? const Color(0xFF1A7A72) : Colors.transparent,
+            foregroundColor: selected ? Colors.white : const Color(0xFF4A5A54),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             textStyle: const TextStyle(fontSize: 16),
           ),
@@ -462,7 +462,7 @@ class _TrendChart extends StatelessWidget {
   final VoidCallback? onNext;
   final bool monthly;
 
-  static const _carb = Color(0xFF2E7EFE);
+  static const _carb = Color(0xFF1A7A72);
   static const _prot = Color(0xFF10B981);
   static const _fib = Color(0xFFF59E0B);
   static const _fat = Color(0xFFEF4444);
@@ -477,7 +477,7 @@ class _TrendChart extends StatelessWidget {
           Flexible(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(name, style: const TextStyle(fontSize: 15)),
-              Text('Rata-rata: ${fmtG(v)}g', style: const TextStyle(color: Color(0xFF4B5563), fontSize: 12.5)),
+              Text('Rata-rata: ${fmtG(v)}g', style: const TextStyle(color: Color(0xFF4A5A54), fontSize: 12.5)),
             ]),
           ),
         ]);
@@ -532,7 +532,7 @@ class _TrendChart extends StatelessWidget {
               line((t) => t.fat, _fat),
             ],
             borderData: FlBorderData(show: false),
-            gridData: FlGridData(drawVerticalLine: false, horizontalInterval: maxY / 4, getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFFE5E7EB), strokeWidth: 1)),
+            gridData: FlGridData(drawVerticalLine: false, horizontalInterval: maxY / 4, getDrawingHorizontalLine: (_) => const FlLine(color: Color(0xFFE3E7E1), strokeWidth: 1)),
             titlesData: FlTitlesData(
               topTitles: const AxisTitles(),
               rightTitles: const AxisTitles(),
@@ -559,7 +559,7 @@ class _TrendChart extends StatelessWidget {
             lineTouchData: LineTouchData(
               touchTooltipData: LineTouchTooltipData(
                 getTooltipColor: (_) => const Color(0xFFFDFDFD),
-                tooltipBorder: const BorderSide(color: Color(0xFFD1D5DB)),
+                tooltipBorder: const BorderSide(color: Color(0xFFCDD3CC)),
                 getTooltipItems: (spots) => [
                   for (final s in spots)
                     LineTooltipItem(
@@ -589,7 +589,7 @@ class _TrendChart extends StatelessWidget {
                     'Ketuk grafik untuk melihat angka tiap zat gizi.'
                 : 'Setiap titik adalah total asupan satu hari dari catatan makan. Hari tanpa catatan bernilai 0. '
                     'Ketuk grafik untuk melihat angka tiap zat gizi.',
-            style: const TextStyle(color: Color(0xFF374151), fontSize: 13),
+            style: const TextStyle(color: Color(0xFF4A5A54), fontSize: 13),
           ),
         ]),
       ),
@@ -623,7 +623,7 @@ class _AdequacyCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: r,
               minHeight: 10,
-              backgroundColor: const Color(0xFFE5E7EB),
+              backgroundColor: const Color(0xFFE3E7E1),
               color: r >= 1 ? brandGreen : brandBlue,
             ),
           ),

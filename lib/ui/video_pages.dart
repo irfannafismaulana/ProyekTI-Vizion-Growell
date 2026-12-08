@@ -266,7 +266,7 @@ class _UploadVideoPageState extends ConsumerState<UploadVideoPage> {
         filled: true,
         fillColor: Colors.white,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFD1D5DB))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFCDD3CC))),
       );
 
   @override
@@ -288,7 +288,7 @@ class _UploadVideoPageState extends ConsumerState<UploadVideoPage> {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(20),
             child: Material(
-              color: const Color(0xFF111827),
+              color: const Color(0xFF0E3731),
               child: InkWell(
                 onTap: _loading || _uploading ? null : (p == null ? _pick : () => setState(() => p.value.isPlaying ? p.pause() : p.play())),
                 child: _loading

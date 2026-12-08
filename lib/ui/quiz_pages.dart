@@ -18,15 +18,15 @@ String _diff(Difficulty d) => switch (d) {
   Difficulty.sulit => 'Sulit',
 };
 
-const _quizBg = Color(0xFFF5F8FF);
-const _headerGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4A90FF), Color(0xFF1D5FE8)]);
-const _blueSoft = Color(0xFFE8F0FF);
+const _quizBg = Color(0xFFF6F7F4);
+const _headerGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A9D8F), Color(0xFF135F58)]);
+const _blueSoft = Color(0xFFEEF6F4);
 const _green = Color(0xFF16A34A);
 const _red = Color(0xFFDC2626);
 
 /// Warna pemain per urutan (desain: biru, ungu, oranye, hijau).
 const _playerColors = [
-  (Color(0xFF2E7EFE), Color(0xFFE3EDFF)),
+  (Color(0xFF1A7A72), Color(0xFFEEF6F4)),
   (Color(0xFF8B5CF6), Color(0xFFEFE9FF)),
   (Color(0xFFE08A00), Color(0xFFFFF1DB)),
   (Color(0xFF16A34A), Color(0xFFE3F8EA)),
@@ -144,8 +144,8 @@ class _Card extends StatelessWidget {
     decoration: BoxDecoration(
       color: color,
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: border ?? const Color(0xFFE6ECF5), width: border == null ? 1 : 1.8),
-      boxShadow: const [BoxShadow(color: Color(0x0F1D4ED8), blurRadius: 14, offset: Offset(0, 4))],
+      border: Border.all(color: border ?? const Color(0xFFE3E7E1), width: border == null ? 1 : 1.8),
+      boxShadow: const [BoxShadow(color: Color(0x0F135F58), blurRadius: 14, offset: Offset(0, 4))],
     ),
     child: Material(
       type: MaterialType.transparency,
@@ -218,7 +218,7 @@ class _GradientButton extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: _headerGradient,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: enabled ? const [BoxShadow(color: Color(0x332E7EFE), blurRadius: 14, offset: Offset(0, 6))] : null,
+          boxShadow: enabled ? const [BoxShadow(color: Color(0x331A7A72), blurRadius: 14, offset: Offset(0, 6))] : null,
         ),
         child: Material(
           type: MaterialType.transparency,
@@ -353,7 +353,7 @@ class _QuizHomeState extends ConsumerState<QuizHome> {
                     decoration: const BoxDecoration(
                       color: Colors.white,
                       shape: BoxShape.circle,
-                      boxShadow: [BoxShadow(color: Color(0x1A2E7EFE), blurRadius: 16, offset: Offset(0, 6))],
+                      boxShadow: [BoxShadow(color: Color(0x1A1A7A72), blurRadius: 16, offset: Offset(0, 6))],
                     ),
                     alignment: Alignment.center,
                     child: const Text('🥗', style: TextStyle(fontSize: 40)),
@@ -408,7 +408,7 @@ class _QuizHomeState extends ConsumerState<QuizHome> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Row(mainAxisSize: MainAxisSize.min, children: [_dot(brandBlue), const SizedBox(width: 7), _dot(const Color(0xFF60A5FA))]),
+                              Row(mainAxisSize: MainAxisSize.min, children: [_dot(brandBlue), const SizedBox(width: 7), _dot(const Color(0xFF5FB3A8))]),
                               const SizedBox(height: 7),
                               Row(mainAxisSize: MainAxisSize.min, children: [_dot(const Color(0xFF8B5CF6)), const SizedBox(width: 7), _dot(_green)]),
                             ],
@@ -441,7 +441,7 @@ class _QuizHomeState extends ConsumerState<QuizHome> {
                               _Letter('${i + 1}', fg: brandBlue, bg: _blueSoft, size: 24),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: Text(t, style: const TextStyle(color: Color(0xFF4B5563), fontSize: 13.5)),
+                                child: Text(t, style: const TextStyle(color: Color(0xFF4A5A54), fontSize: 13.5)),
                               ),
                             ],
                           ),
@@ -508,7 +508,7 @@ class _QuizHomeState extends ConsumerState<QuizHome> {
                   )
                 else
                   const Text(
-                    'Mode lokal: lawan adalah bot simulasi.',
+                    'Mode lokal: lawan adalah bot.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: textGray, fontSize: 12.5),
                   ),
@@ -554,13 +554,13 @@ class _QuizHomeState extends ConsumerState<QuizHome> {
                             decoration: BoxDecoration(
                               color: badges.contains(e.key) ? const Color(0xFFFFF7E0) : Colors.white,
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: badges.contains(e.key) ? const Color(0xFFF5C451) : const Color(0xFFE6ECF5)),
+                              border: Border.all(color: badges.contains(e.key) ? const Color(0xFFF5C451) : const Color(0xFFE3E7E1)),
                             ),
                             child: Column(
                               children: [
                                 Icon(
                                   badges.contains(e.key) ? e.value.$1 : Icons.lock_outline,
-                                  color: badges.contains(e.key) ? const Color(0xFFE08A00) : const Color(0xFF9CA3AF),
+                                  color: badges.contains(e.key) ? const Color(0xFFE08A00) : const Color(0xFF8E9C96),
                                   size: 22,
                                 ),
                                 const SizedBox(height: 4),
@@ -582,8 +582,6 @@ class _QuizHomeState extends ConsumerState<QuizHome> {
                 ),
                 const SizedBox(height: 16),
                 const _FooterNote('Kuis edukatif • Tidak menggantikan saran tenaga kesehatan'),
-                const SizedBox(height: 6),
-                const DraftBadge(text: 'Bank soal draf (40 soal) — perlu ditinjau nakes'),
               ],
             ),
           ),
@@ -652,7 +650,7 @@ class _JoinRoomPageState extends ConsumerState<JoinRoomPage> {
                         style: const TextStyle(fontSize: 28, letterSpacing: 6, fontWeight: FontWeight.w900, color: brandBlue),
                         decoration: InputDecoration(
                           hintText: 'ABC123',
-                          hintStyle: const TextStyle(color: Color(0xFFBFD3FF), letterSpacing: 6),
+                          hintStyle: const TextStyle(color: Color(0xFFB9DDD6), letterSpacing: 6),
                           filled: true,
                           fillColor: _quizBg,
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
@@ -836,7 +834,7 @@ class _Lobby extends ConsumerWidget {
                           style: TextStyle(color: brandBlue, fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(height: 2),
-                        const Text('Bagikan kode ruang agar teman bisa bergabung.', style: TextStyle(color: Color(0xFF4B6BA8), fontSize: 13)),
+                        const Text('Bagikan kode ruang agar teman bisa bergabung.', style: TextStyle(color: Color(0xFF3E6B63), fontSize: 13)),
                         const SizedBox(height: 10),
                         Row(
                           children: [
@@ -906,7 +904,7 @@ class _PlayerSlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fg, bg) = _colorOf(s, p);
-    final role = p.id == s.hostId ? 'Host ruang' : 'Pemain ${index + 1}${p.isBot ? ' • bot simulasi' : ''}';
+    final role = p.id == s.hostId ? 'Host ruang' : 'Pemain ${index + 1}${p.isBot ? ' • bot' : ''}';
     return TweenAnimationBuilder<double>(
       key: ValueKey(p.id),
       tween: Tween(begin: 0, end: 1),
@@ -953,20 +951,20 @@ class _EmptySlot extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: const Color(0xFFC9D8F5), width: 1.5),
+      border: Border.all(color: const Color(0xFFCDD3CC), width: 1.5),
       color: Colors.white.withValues(alpha: 0.5),
     ),
     child: const Row(
       children: [
         CircleAvatar(
           radius: 20,
-          backgroundColor: Color(0xFFEFF3FA),
-          child: Icon(Icons.person_add_alt_1_rounded, color: Color(0xFF9DB2D6), size: 20),
+          backgroundColor: Color(0xFFEEF1EC),
+          child: Icon(Icons.person_add_alt_1_rounded, color: Color(0xFFA9C4BE), size: 20),
         ),
         SizedBox(width: 12),
         Text(
           'Menunggu pemain…',
-          style: TextStyle(color: Color(0xFF8CA0C3), fontWeight: FontWeight.w600),
+          style: TextStyle(color: Color(0xFF8FA9A3), fontWeight: FontWeight.w600),
         ),
       ],
     ),
@@ -1077,7 +1075,7 @@ class _Gameplay extends ConsumerWidget {
                             const SizedBox(height: 8),
                             Text(
                               reveal ? q.explanation : 'Pilih satu jawaban yang paling tepat.',
-                              style: TextStyle(color: reveal ? const Color(0xFF374151) : textGray, fontSize: 13, height: 1.4),
+                              style: TextStyle(color: reveal ? const Color(0xFF4A5A54) : textGray, fontSize: 13, height: 1.4),
                             ),
                           ],
                         ),
@@ -1131,7 +1129,7 @@ class _ScoreCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: p.id == s.meId ? brandBlue : const Color(0xFFE6ECF5), width: p.id == s.meId ? 1.6 : 1),
+        border: Border.all(color: p.id == s.meId ? brandBlue : const Color(0xFFE3E7E1), width: p.id == s.meId ? 1.6 : 1),
       ),
       child: Row(
         children: [
@@ -1157,7 +1155,7 @@ class _ScoreCard extends StatelessWidget {
               ],
             ),
           ),
-          Icon(done ? Icons.star_rounded : Icons.star_outline_rounded, color: done ? const Color(0xFFF5A524) : const Color(0xFFCBD5E1), size: 20),
+          Icon(done ? Icons.star_rounded : Icons.star_outline_rounded, color: done ? const Color(0xFFF5A524) : const Color(0xFFCDD3CC), size: 20),
         ],
       ),
     );
@@ -1175,7 +1173,7 @@ class _RevealBanner extends StatelessWidget {
     final (fg, bg, icon, title) = ok
         ? (_green, const Color(0xFFE3F8EA), Icons.check_circle_rounded, 'Benar! +$points poin')
         : timeout
-        ? (const Color(0xFF64748B), const Color(0xFFEEF2F7), Icons.timer_off_rounded, 'Waktu habis')
+        ? (const Color(0xFF5F6D68), const Color(0xFFEEF1EC), Icons.timer_off_rounded, 'Waktu habis')
         : (_red, const Color(0xFFFFE8E8), Icons.cancel_rounded, 'Belum tepat');
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.85, end: 1),
@@ -1222,7 +1220,7 @@ class _Option extends StatelessWidget {
       _OptState.selected => (brandBlue, Colors.white, brandBlue, Colors.white, Icons.check_rounded),
       _OptState.correct => (_green, const Color(0xFFF0FDF4), _green, Colors.white, Icons.check_circle_rounded),
       _OptState.wrong => (_red, const Color(0xFFFEF2F2), _red, Colors.white, Icons.cancel_rounded),
-      _ => (const Color(0xFFE6ECF5), Colors.white, _blueSoft, brandBlue, null),
+      _ => (const Color(0xFFE3E7E1), Colors.white, _blueSoft, brandBlue, null),
     };
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 200),
@@ -1429,7 +1427,7 @@ class _Result extends ConsumerWidget {
                                       'Jawaban: ${q.options[q.answer]}',
                                       style: const TextStyle(color: _green, fontWeight: FontWeight.w700, fontSize: 13),
                                     ),
-                                    Text(q.explanation, style: const TextStyle(color: Color(0xFF4B5563), fontSize: 12.5, height: 1.35)),
+                                    Text(q.explanation, style: const TextStyle(color: Color(0xFF4A5A54), fontSize: 12.5, height: 1.35)),
                                   ],
                                 ),
                               ),
