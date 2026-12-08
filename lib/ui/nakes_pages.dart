@@ -1,14 +1,20 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 
 import '../core/zscore.dart';
 import '../data/seed.dart';
 import '../models.dart';
 import '../state/providers.dart';
-import '../util/download.dart';
+import '../util/save_file.dart';
 import 'common.dart';
+
+// Ukuran huruf laporan PDF (pt). Bukan gaya layar, jadi tidak memakai GwText.
+const double _pdfTitle = 16, _pdfCell = 9, _pdfFoot = 8;
 
 class _Row {
   const _Row(this.child, this.last);
@@ -50,6 +56,49 @@ class _NakesDashboardState extends ConsumerState<NakesDashboard> {
     return b.toString();
   }
 
+  /// Laporan PDF berisi ringkasan + tabel yang sama dengan dashboard (TC-22).
+  Future<Uint8List> _pdf(List<_Row> rows, {required int normal, required int stunted, required int severe, required int none}) async {
+    String ascii(String s) => s.replaceAll('–', '-').replaceAll('—', '-').replaceAll('−', '-').replaceAll('·', '-').replaceAll('•', '-');
+    final now = DateTime.now();
+    final doc = pw.Document(title: 'Laporan baduta binaan', author: 'Growell');
+    doc.addPage(pw.MultiPage(
+      pageFormat: PdfPageFormat.a4.landscape,
+      margin: const pw.EdgeInsets.all(28),
+      build: (_) => [
+        pw.Text('Laporan Baduta Binaan - ${ascii(_posyandu == 'Semua' ? 'Semua posyandu' : _posyandu)}',
+            style: pw.TextStyle(fontSize: _pdfTitle, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 4),
+        pw.Text('Dibuat ${fmtDmy(now)} ${fmtTime(now)} - status berdasarkan TB/U pengukuran terakhir (WHO, Permenkes 2/2020)'),
+        pw.SizedBox(height: 10),
+        pw.Text('Normal: $normal   Pendek: $stunted   Sangat pendek: $severe   Belum diukur: $none   Total: ${rows.length}'),
+        pw.SizedBox(height: 12),
+        pw.TableHelper.fromTextArray(
+          headers: ['Nama', 'L/P', 'Umur (bln)', 'Posyandu', 'Tgl ukur', 'BB (kg)', 'TB (cm)', 'Z TB/U', 'Status TB/U'],
+          data: [
+            for (final r in rows)
+              [
+                ascii(r.child.name),
+                r.child.sex == Sex.female ? 'P' : 'L',
+                (r.child.ageDays / 30.4375).toStringAsFixed(1),
+                ascii(r.child.posyandu),
+                r.last == null ? '-' : fmtDmy(r.last!.date),
+                r.last == null ? '-' : fmtNum(r.last!.weightKg),
+                r.last == null ? '-' : fmtNum(r.last!.heightCm),
+                r.last == null ? '-' : roundZ(r.last!.result.zHeightForAge).toStringAsFixed(2),
+                ascii(r.cls?.label ?? 'Belum diukur'),
+              ],
+          ],
+          headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+          cellStyle: const pw.TextStyle(fontSize: _pdfCell),
+          headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFEEF6F4)),
+        ),
+        pw.SizedBox(height: 10),
+        pw.Text('Data anak fiktif (prototype).', style: const pw.TextStyle(fontSize: _pdfFoot)),
+      ],
+    ));
+    return doc.save();
+  }
+
   @override
   Widget build(BuildContext context) {
     final sw = Stopwatch()..start();
@@ -67,19 +116,30 @@ class _NakesDashboardState extends ConsumerState<NakesDashboard> {
       appBar: AppBar(
         title: const Text('Dashboard baduta binaan'),
         actions: [
-          IconButton(
-            tooltip: 'Ekspor CSV',
-            icon: const Icon(Icons.download),
-            onPressed: () async {
-              final csv = _csv(rows);
-              final name = 'laporan_baduta_${_posyandu.replaceAll(' ', '_').toLowerCase()}.csv';
-              if (downloadTextFile(name, csv)) {
-                showInfo(context, 'Laporan $name diunduh (${rows.length} baris).');
-              } else {
-                await Clipboard.setData(ClipboardData(text: csv));
-                if (context.mounted) showInfo(context, 'Unduhan belum didukung di platform ini; CSV disalin ke clipboard.');
+          PopupMenuButton<String>(
+            tooltip: 'Ekspor laporan',
+            onSelected: (format) async {
+              final base = 'laporan_baduta_${_posyandu.replaceAll(' ', '_').toLowerCase()}';
+              try {
+                final ok = format == 'csv'
+                    ? await saveTextFile('$base.csv', _csv(rows))
+                    : await saveFileBytes('$base.pdf', await _pdf(rows, normal: normal, stunted: stunted, severe: severe, none: none),
+                        mime: 'application/pdf');
+                if (context.mounted) {
+                  showInfo(context, ok ? 'Laporan $base.$format tersimpan (${rows.length} baduta).' : 'Penyimpanan dibatalkan.');
+                }
+              } catch (e) {
+                if (context.mounted) showError(context, e);
               }
             },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'csv', child: ListTile(leading: Icon(Icons.table_chart_outlined), title: Text('Ekspor CSV'))),
+              PopupMenuItem(value: 'pdf', child: ListTile(leading: Icon(Icons.picture_as_pdf_outlined), title: Text('Ekspor PDF'))),
+            ],
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: GwSpace.s3),
+              child: Row(children: [Icon(Icons.download_rounded), SizedBox(width: GwSpace.s1), Text('Ekspor')]),
+            ),
           ),
         ],
       ),

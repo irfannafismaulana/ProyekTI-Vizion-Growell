@@ -16,6 +16,7 @@ import 'ui/growth_pages.dart';
 import 'ui/home_pages.dart';
 import 'ui/nutrition_pages.dart';
 import 'ui/quiz_pages.dart';
+import 'ui/reminders/reminders_page.dart';
 import 'ui/video_pages.dart';
 
 const _public = {'/login', '/register', '/forgot'};
@@ -28,7 +29,7 @@ final _zoom = zoomFromUrl();
 /// Pembatasan akses per peran (Batasan "Hak akses per peran", ER-6.5).
 bool _allowed(Role role, String path) {
   if (path.startsWith('/child') || path.startsWith('/recipe') || path.startsWith('/call') ||
-      path == '/assistant' || path == '/notifications') {
+      path == '/assistant' || path == '/notifications' || path == '/reminders') {
     return role == Role.parent;
   }
   if (path.startsWith('/quiz')) return role == Role.parent || role == Role.teen;
@@ -70,6 +71,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsPage()),
       GoRoute(path: '/assistant', builder: (_, _) => const AssistantPage()),
+      GoRoute(path: '/reminders', builder: (_, _) => const RemindersPage()),
       GoRoute(path: '/child/new', builder: (_, _) => const AddChildPage()),
       GoRoute(path: '/child/:id', builder: (_, s) => GrowthPage(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/measure', builder: (_, s) => AddMeasurementPage(childId: s.pathParameters['id']!)),

@@ -48,6 +48,9 @@ dependencies:
   url_launcher: ^6.3.3
   firebase_core: ^5.1.0
   firebase_messaging: ^17.0.1
+  # Pengingat terjadwal di HP (TC-13). v21 = versi terbaru yang mendukung Flutter 3.41 & AGP 8.11.
+  flutter_local_notifications: ^21.0.0
+  timezone: any
 
 dev_dependencies:
   flutter_test:

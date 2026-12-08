@@ -10,8 +10,10 @@ import 'package:pdf/widgets.dart' as pw;
 import '../core/status.dart';
 import '../models.dart';
 import '../state/providers.dart';
-import '../util/download.dart';
+import '../util/save_file.dart';
 import 'common.dart';
+
+export 'consult/consult_home.dart' show ConsultHome;
 
 String _initials(String name) {
   final parts = name.replaceAll(',', ' ').split(' ').where((p) => p.isNotEmpty).toList();
@@ -21,73 +23,21 @@ String _initials(String name) {
 /// "dr. Sarah Wijaya, Sp.A" → "Sp.A"
 String _degree(AppUser u) => u.name.contains(',') ? u.name.split(',').last.trim() : (u.specialty ?? '');
 
-/// Bar judul biru di tengah seperti layar "Konsultasi Dokter".
+/// Judul halaman v2: teks besar rata kiri di atas latar halaman (tanpa blok warna).
 class _CenteredHeader extends StatelessWidget {
   const _CenteredHeader(this.title);
   final String title;
   @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        color: brandBlue,
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        child: Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+  Widget build(BuildContext context) => SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(GwSpace.screen, GwSpace.s3, GwSpace.screen, GwSpace.s2),
+          child: Align(alignment: Alignment.centerLeft, child: Text(title, style: GwText.titleL.copyWith(color: GwColors.textPrimary))),
+        ),
       );
 }
 
-// ================================================================ Orang tua: Konsultasi Dokter
-class ConsultHome extends ConsumerWidget {
-  const ConsultHome({super.key});
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final me = ref.watch(currentUserProvider)!;
-    final users = ref.watch(usersProvider);
-    // Hanya tenaga kesehatan dengan STR terverifikasi yang tampil (ER-4.2).
-    final docs = users.where((u) => u.isVerifiedHealth).toList();
-    final notes = ref.watch(consultNotesProvider).where((n) => n.parentId == me.id).toList()..sort((a, b) => b.date.compareTo(a.date));
-    return Column(children: [
-      const _CenteredHeader('Konsultasi Dokter'),
-      Expanded(
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
-          for (final d in docs)
-            GwCard(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-              child: Row(children: [
-                const CircleAvatar(radius: 26, backgroundColor: brandBlue, child: Icon(Icons.person_outline, color: Colors.white, size: 28)),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(d.name, style: const TextStyle(fontSize: 16.5, color: Color(0xFF111827))),
-                    const SizedBox(height: 2),
-                    Text(d.specialty ?? '', style: const TextStyle(color: Color(0xFF4B5563), fontSize: 14)),
-                  ]),
-                ),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: brandBlue,
-                    shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                    textStyle: const TextStyle(fontSize: 15.5),
-                  ),
-                  onPressed: () {
-                    final t = ref.read(consultProvider.notifier).openThread(parent: me, doctorId: d.id);
-                    context.push('/consult/${t.id}');
-                  },
-                  child: const Text('Konsultasi'),
-                ),
-              ]),
-            ),
-          const SizedBox(height: 4),
-          const Text('Akun dokter adalah contoh fiktif. Hanya tenaga kesehatan dengan STR terverifikasi yang ditampilkan.',
-              style: TextStyle(fontSize: 12, color: textGray)),
-          if (notes.isNotEmpty) ...[
-            const SectionTitle('Riwayat Konsultasi'),
-            for (final n in notes) ConsultNoteTile(note: n),
-          ],
-        ]),
-      ),
-    ]);
-  }
-}
+// Orang tua: halaman Konsultasi v2 ada di consult/consult_home.dart.
 
 class ConsultNoteTile extends ConsumerWidget {
   const ConsultNoteTile({super.key, required this.note});
@@ -99,21 +49,16 @@ class ConsultNoteTile extends ConsumerWidget {
     return GwCard(
       onTap: () => context.push('/consult/note/${note.id}'),
       child: Row(children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(color: const Color(0xFFFCE7F3), borderRadius: BorderRadius.circular(14)),
-          child: const Icon(Icons.description_outlined, color: Color(0xFFBE185D)),
-        ),
-        const SizedBox(width: 14),
+        const IconCircle(Icons.description_outlined, background: GwColors.brandSoft, foreground: GwColors.brand, bordered: false),
+        const SizedBox(width: GwSpace.s3),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(note.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
-            Text('${doc.name}${child == null ? '' : ' • ${child.name}'}', style: const TextStyle(color: textGray, fontSize: 13)),
-            Text('${fmtDmy(note.date)} • ${fmtTime(note.date)}', style: const TextStyle(color: textGray, fontSize: 12)),
+            Text(note.title, style: GwText.label.copyWith(color: GwColors.textPrimary)),
+            Text('${doc.name}${child == null ? '' : ' · ${child.name}'}', style: GwText.caption.copyWith(color: GwColors.textSecondary)),
+            Text('${fmtDmy(note.date)} · ${fmtTime(note.date)}', style: GwText.caption.copyWith(color: GwColors.textMuted)),
           ]),
         ),
-        const Icon(Icons.chevron_right, color: textGray),
+        const Icon(Icons.chevron_right_rounded, color: GwColors.textMuted),
       ]),
     );
   }
@@ -441,9 +386,13 @@ class ConsultNotePage extends ConsumerWidget {
           ),
         ]);
     Future<void> printPdf() async {
-      final ok = downloadBytes('konsultasi_${n.date.toIso8601String().substring(0, 10)}.pdf', await _pdf(n, doc, child),
-          mime: 'application/pdf');
-      if (context.mounted) showInfo(context, ok ? 'PDF diunduh.' : 'Unduhan belum didukung di perangkat ini.');
+      try {
+        final ok = await saveFileBytes('konsultasi_${n.date.toIso8601String().substring(0, 10)}.pdf', await _pdf(n, doc, child),
+            mime: 'application/pdf');
+        if (context.mounted) showInfo(context, ok ? 'PDF tersimpan.' : 'Penyimpanan dibatalkan.');
+      } catch (e) {
+        if (context.mounted) showError(context, e);
+      }
     }
 
     return Scaffold(
