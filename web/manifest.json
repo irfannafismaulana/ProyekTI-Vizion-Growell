@@ -1,11 +1,11 @@
 {
-    "name": "GroWell",
-    "short_name": "GroWell",
+    "name": "Growell",
+    "short_name": "Growell",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
-    "theme_color": "#2563EB",
-    "description": "GroWell - prototype aplikasi pencegahan stunting",
+    "theme_color": "#1A7A72",
+    "description": "Growell - prototype aplikasi pencegahan stunting",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

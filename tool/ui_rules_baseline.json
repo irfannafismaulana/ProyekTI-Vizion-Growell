@@ -1,0 +1,81 @@
+{
+  "lib/ui/admin_pages.dart": {
+    "warna-material": 3,
+    "ukuran-huruf": 1
+  },
+  "lib/ui/assistant_page.dart": {
+    "warna-material": 5,
+    "ukuran-huruf": 4,
+    "warna-literal": 4,
+    "sudut-literal": 2
+  },
+  "lib/ui/auth_pages.dart": {
+    "warna-material": 24,
+    "ukuran-huruf": 14,
+    "warna-literal": 9,
+    "sudut-literal": 6
+  },
+  "lib/ui/common.dart": {
+    "gradasi": 1,
+    "sudut-literal": 7,
+    "ukuran-huruf": 7,
+    "warna-literal": 14,
+    "warna-material": 1
+  },
+  "lib/ui/consult_pages.dart": {
+    "warna-material": 22,
+    "ukuran-huruf": 35,
+    "warna-literal": 27,
+    "sudut-literal": 6
+  },
+  "lib/ui/display_frame.dart": {
+    "warna-literal": 2
+  },
+  "lib/ui/education_pages.dart": {
+    "warna-material": 20,
+    "ukuran-huruf": 14,
+    "gradasi": 3,
+    "warna-literal": 7,
+    "sudut-literal": 5
+  },
+  "lib/ui/growth_pages.dart": {
+    "ukuran-huruf": 23,
+    "warna-material": 7,
+    "warna-literal": 37,
+    "sudut-literal": 14,
+    "file-terlalu-panjang": 806
+  },
+  "lib/ui/home_pages.dart": {
+    "warna-literal": 8,
+    "ukuran-huruf": 11,
+    "warna-material": 10,
+    "sudut-literal": 5
+  },
+  "lib/ui/nakes_pages.dart": {
+    "warna-material": 4,
+    "ukuran-huruf": 4
+  },
+  "lib/ui/nutrition_pages.dart": {
+    "ukuran-huruf": 36,
+    "warna-literal": 53,
+    "sudut-literal": 6,
+    "warna-material": 9,
+    "gradasi": 2,
+    "file-terlalu-panjang": 957
+  },
+  "lib/ui/quiz_pages.dart": {
+    "warna-literal": 64,
+    "gradasi": 1,
+    "warna-material": 21,
+    "ukuran-huruf": 51,
+    "sudut-literal": 16,
+    "file-terlalu-panjang": 1542
+  },
+  "lib/ui/video_pages.dart": {
+    "warna-material": 21,
+    "ukuran-huruf": 13,
+    "gradasi": 1,
+    "sudut-literal": 4,
+    "warna-literal": 5
+  }
+}

@@ -55,8 +55,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Data Berhasil Disimpan!'), findsOneWidget);
-      expect(find.text('64,5 cm'), findsOneWidget);
-      expect(find.text('7,2 kg'), findsOneWidget);
+      expect(find.descendant(of: find.byType(Dialog), matching: find.text('64,5 cm')), findsOneWidget);
+      expect(find.descendant(of: find.byType(Dialog), matching: find.text('7,2 kg')), findsOneWidget);
       expect(find.textContaining('Perubahan dari'), findsOneWidget);
       expect(c.read(childMeasurementsProvider('c_abiyu')).length, before + 1);
 
@@ -67,7 +67,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Simpan Data'));
       await tester.pumpAndSettle();
-      expect(find.text('7,4 kg'), findsOneWidget);
+      expect(find.descendant(of: find.byType(Dialog), matching: find.text('7,4 kg')), findsOneWidget);
       final ms = c.read(childMeasurementsProvider('c_abiyu'));
       expect(ms.length, before + 1);
       expect(ms.where((m) => m.weightKg == 7.4 && m.heightCm == 64.5), hasLength(1));

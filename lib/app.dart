@@ -73,7 +73,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/child/new', builder: (_, _) => const AddChildPage()),
       GoRoute(path: '/child/:id', builder: (_, s) => GrowthPage(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/measure', builder: (_, s) => AddMeasurementPage(childId: s.pathParameters['id']!)),
-      GoRoute(path: '/child/:id/food', builder: (_, s) => FoodPhotoPage(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/food/manual', builder: (_, s) => ManualFoodPage(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/nutrition', builder: (_, s) => NutritionPage(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/recipes', builder: (_, s) => RecipesPage(childId: s.pathParameters['id']!)),
@@ -108,7 +107,6 @@ class GroWellApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = ColorScheme.fromSeed(seedColor: brandBlue, primary: brandBlue, surface: Colors.white);
     final router = ref.watch(routerProvider);
     // Login/logout/verifikasi mengubah pengguna aktif → evaluasi ulang redirect.
     ref.listen(currentUserProvider, (_, _) => router.refresh());
@@ -117,7 +115,7 @@ class GroWellApp extends ConsumerWidget {
       if (msg == null) return;
       messengerKey.currentState
         ?..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(msg), backgroundColor: const Color(0xFFDC2626)));
+        ..showSnackBar(SnackBar(content: Text(msg), backgroundColor: GwColors.kurangFg));
     });
     // PRD F8: push yang masuk saat aplikasi terbuka ditampilkan sebagai pemberitahuan.
     ref.listen(pushMessageProvider, (_, m) {
@@ -127,42 +125,18 @@ class GroWellApp extends ConsumerWidget {
         ?..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
           content: Text(m.body.isEmpty ? m.title : '${m.title}\n${m.body}'),
-          backgroundColor: brandBlue,
+          backgroundColor: GwColors.textPrimary,
           duration: const Duration(seconds: 6),
-          action: route == null ? null : SnackBarAction(label: 'Buka', textColor: Colors.white, onPressed: () => router.push(route)),
+          action: route == null ? null : SnackBarAction(label: 'Buka', textColor: GwColors.brandTint, onPressed: () => router.push(route)),
         ));
     });
     return MaterialApp.router(
       scaffoldMessengerKey: messengerKey,
-      title: 'GroWell',
+      title: 'Growell',
       debugShowCheckedModeBanner: false,
       routerConfig: router,
-      theme: ThemeData(
-        colorScheme: scheme,
-        useMaterial3: true,
-        scaffoldBackgroundColor: pageBg,
-        // App bar biru dengan judul putih seperti desain Figma.
-        appBarTheme: const AppBarTheme(
-          backgroundColor: brandBlue,
-          foregroundColor: Colors.white,
-          surfaceTintColor: Colors.transparent,
-          centerTitle: false,
-          titleTextStyle: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700),
-          iconTheme: IconThemeData(color: Colors.white, size: 28),
-          actionsIconTheme: IconThemeData(color: Colors.white),
-        ),
-        cardTheme: CardThemeData(
-          elevation: 0,
-          color: Colors.white,
-          margin: const EdgeInsets.symmetric(vertical: 6),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFF0F2F5))),
-        ),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-        ),
-        chipTheme: const ChipThemeData(shape: StadiumBorder()),
-        inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder(), isDense: true),
-      ),
+      // Semua gaya global ada di lib/ui/theme/ — jangan menambah gaya di sini.
+      theme: buildGrowellTheme(),
       // Prototype web: tampilkan seukuran layar HP agar sesuai desain mobile.
       // Bingkai HP; di layar besar vertikal (mis. 1200×1920) UI diperbesar memenuhi layar.
       builder: (context, child) => DisplayFrame(zoom: _zoom, child: child!),
