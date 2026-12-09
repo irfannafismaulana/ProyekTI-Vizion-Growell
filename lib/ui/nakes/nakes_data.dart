@@ -7,22 +7,25 @@ import '../../state/providers.dart';
 
 /// Kategori status pada desain Tenakes, dihitung dari pengukuran terakhir (z-score WHO):
 /// - Indikasi stunting: TB/U < -2 SD
-/// - Perlu perhatian: status aplikasi Kurang / Waspada / Gizi lebih (selain stunting)
+/// - Indikasi gizi lebih: BB/TB > +2 SD (gizi lebih & obesitas)
+/// - Perlu perhatian: status aplikasi Kurang / Waspada (selain di atas)
 /// - Sesuai acuan: Normal
 /// - Belum diukur: belum ada pengukuran
-const nakesStatuses = ['Indikasi stunting', 'Perlu perhatian', 'Sesuai acuan', 'Belum diukur'];
+const nakesStatuses = ['Indikasi stunting', 'Indikasi gizi lebih', 'Perlu perhatian', 'Sesuai acuan', 'Belum diukur'];
 
 String nakesStatusOf(Measurement? m) {
   if (m == null) return 'Belum diukur';
   if (roundZ(m.result.zHeightForAge) < -2) return 'Indikasi stunting';
+  if (m.result.overweightRisk) return 'Indikasi gizi lebih';
   return statusOf(m.result).status == GrowthStatus.normal ? 'Sesuai acuan' : 'Perlu perhatian';
 }
 
 int _rank(String s) => switch (s) {
   'Indikasi stunting' => 0,
-  'Perlu perhatian' => 1,
-  'Belum diukur' => 2,
-  _ => 3,
+  'Indikasi gizi lebih' => 1,
+  'Perlu perhatian' => 2,
+  'Belum diukur' => 3,
+  _ => 4,
 };
 
 /// Satu baris anak binaan untuk dashboard, daftar, dan ekspor.

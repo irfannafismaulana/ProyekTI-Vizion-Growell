@@ -5,5 +5,6 @@ library;
 export 'avatar.dart';
 export 'daily_tasks.dart';
 export 'growth_ruler.dart';
+export 'growth_warning.dart';
 export 'schedule_ticket.dart';
 export 'surfaces.dart';

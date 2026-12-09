@@ -177,7 +177,7 @@ class _HistoryRow extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------- Tiga indikator
-/// Ringkasan ketiga indikator dengan Pita Tumbuh + peringatan stunting (ER-1.3).
+/// Ringkasan ketiga indikator dengan Pita Tumbuh + peringatan stunting (ER-1.3) dan gizi lebih/obesitas.
 /// Bila [onSelect] diisi, kartu bisa diketuk untuk memilih indikator.
 class ResultSummary extends StatelessWidget {
   const ResultSummary({super.key, required this.result, this.showConsultButton = true, this.selected, this.onSelect});
@@ -227,19 +227,7 @@ class ResultSummary extends StatelessWidget {
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (result.stuntingRisk) ...[
-        NoticeCard(
-          icon: Icons.warning_amber_rounded,
-          color: GwColors.kurangFg,
-          title: 'Peringatan risiko stunting',
-          text: 'Z-score TB/U ${fmtZ(result.zHeightForAge)} berada di bawah -2 SD. Hasil ini bukan diagnosis; '
-              'segera konsultasikan dengan tenaga kesehatan.',
-          action: showConsultButton
-              ? FilledButton.tonal(onPressed: () => context.go('/app?tab=2'), child: const Text('Konsultasi sekarang'))
-              : null,
-        ),
-        const SizedBox(height: GwSpace.s3),
-      ],
+      GrowthWarnings(result: result, onConsult: showConsultButton ? () => context.go('/app?tab=2') : null),
       card(Indicator.heightForAge, result.zHeightForAge),
       card(Indicator.weightForAge, result.zWeightForAge),
       card(Indicator.weightForHeight, result.zWeightForHeight),

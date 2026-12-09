@@ -47,7 +47,8 @@ StatusInfo statusOf(GrowthResult r) {
   ];
   if (kurang.isNotEmpty) return StatusInfo(GrowthStatus.kurang, kurang);
 
-  if (wh != null && wh > 2) return const StatusInfo(GrowthStatus.lebih, ['berat badan berlebih untuk panjang badannya']);
+  if (wh != null && wh > 3) return const StatusInfo(GrowthStatus.lebih, ['obesitas: berat badan jauh berlebih untuk panjang badannya']);
+  if (wh != null && wh > 2) return const StatusInfo(GrowthStatus.lebih, ['gizi lebih: berat badan berlebih untuk panjang badannya']);
 
   final waspada = <String>[
     if (h < -1) 'panjang/tinggi badan mendekati batas bawah',
@@ -57,4 +58,14 @@ StatusInfo statusOf(GrowthResult r) {
   ];
   if (waspada.isNotEmpty) return StatusInfo(GrowthStatus.waspada, waspada);
   return const StatusInfo(GrowthStatus.normal, []);
+}
+
+/// Indikator yang paling perlu ditonjolkan di kartu ringkasan (Beranda):
+/// stunting → TB/U; gizi lebih/obesitas atau berisiko gizi lebih (dengan panjang
+/// badan tidak bermasalah) → BB/TB; selain itu TB/U.
+Indicator headlineIndicator(GrowthResult r) {
+  if (r.stuntingRisk) return Indicator.heightForAge;
+  final wh = r.zWeightForHeight == null ? null : roundZ(r.zWeightForHeight!);
+  if (wh != null && (wh > 2 || (wh > 1 && roundZ(r.zHeightForAge) >= -1))) return Indicator.weightForHeight;
+  return Indicator.heightForAge;
 }

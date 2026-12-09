@@ -4,6 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:growell/app.dart';
+import 'package:growell/core/status.dart';
+import 'package:growell/core/zscore.dart';
+import 'package:growell/ui/home_pages.dart' show notificationsProvider;
+import 'package:growell/ui/nakes/nakes_data.dart';
+import 'package:growell/ui/widgets/widgets.dart' show GrowthWarnings;
 import 'package:growell/state/providers.dart';
 import 'package:growell/ui/home/parent_home.dart' show greeting;
 import 'package:growell/util/files.dart';
@@ -96,6 +101,65 @@ void main() {
       await expectLater(users.updateProfile(me: users.byId('u_sarah'), name: 'dr. Sarah', workplace: ' '), throwsA(isA<ArgumentError>()));
       await users.updateProfile(me: users.byId('u_sarah'), name: 'dr. Sarah Wijaya, Sp.A', workplace: 'Puskesmas Kalideres');
       expect(users.byId('u_sarah').workplace, 'Puskesmas Kalideres');
+    });
+  });
+
+
+  group('Peringatan gizi lebih & obesitas (v0.8)', () {
+    test('batas BB/TB: > +2 gizi lebih, > +3 obesitas (tepat +2,00 / +3,00 belum)', () {
+      expect(isOverweightRisk(2.0), isFalse);
+      expect(isOverweightRisk(2.01), isTrue);
+      expect(isObese(3.0), isFalse);
+      expect(isObese(3.01), isTrue);
+      expect(isOverweightRisk(null), isFalse);
+      expect(classify(Indicator.weightForHeight, 3.2).label, 'Obesitas');
+      expect(classify(Indicator.weightForHeight, 2.5).label, 'Gizi lebih');
+    });
+
+    test('anak contoh Gilang: obesitas, status merah, kategori nakes sendiri', () {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      final last = c.read(childMeasurementsProvider('c_gilang')).last;
+      expect(last.result.obese, isTrue);
+      expect(last.result.stuntingRisk, isFalse);
+      expect(headlineIndicator(last.result), Indicator.weightForHeight);
+      final info = statusOf(last.result);
+      expect(info.status, GrowthStatus.lebih);
+      expect(info.reasons.first, startsWith('obesitas'));
+
+      c.read(sessionProvider.notifier).loginAs('u_sarah');
+      final rows = c.read(nakesAllRowsProvider);
+      final gilang = rows.firstWhere((r) => r.child.id == 'c_gilang');
+      expect(gilang.status, 'Indikasi gizi lebih');
+      final firstNonStunting = rows.firstWhere((r) => r.status != 'Indikasi stunting');
+      expect(firstNonStunting.status, 'Indikasi gizi lebih', reason: 'prioritas setelah stunting');
+    });
+
+    testWidgets('kotak peringatan: stunting, gizi lebih, obesitas', (tester) async {
+      Future<void> show(GrowthResult r) => tester.pumpWidget(MaterialApp(home: Scaffold(body: GrowthWarnings(result: r, onConsult: () {}))));
+      await show(const GrowthResult(ageDays: 300, zHeightForAge: -0.5, zWeightForAge: 2.4, zWeightForHeight: 3.4));
+      expect(find.text('Peringatan obesitas'), findsOneWidget);
+      expect(find.text('Konsultasi sekarang'), findsOneWidget);
+      await show(const GrowthResult(ageDays: 300, zHeightForAge: -0.5, zWeightForAge: 1.8, zWeightForHeight: 2.4));
+      expect(find.text('Peringatan gizi lebih'), findsOneWidget);
+      await show(const GrowthResult(ageDays: 300, zHeightForAge: -2.5, zWeightForAge: -1, zWeightForHeight: 0.2));
+      expect(find.text('Peringatan risiko stunting'), findsOneWidget);
+      await show(const GrowthResult(ageDays: 300, zHeightForAge: 0, zWeightForAge: 0, zWeightForHeight: 1.5));
+      expect(find.textContaining('Peringatan'), findsNothing);
+    });
+
+    testWidgets('orang tua: beranda, notifikasi, dan halaman pertumbuhan menampilkan obesitas', (tester) async {
+      final c = await pumpApp(tester, loginAs: 'u_wulan');
+      c.read(selectedChildProvider.notifier).select('c_gilang');
+      await tester.pumpAndSettle();
+      expect(find.text('Obesitas'), findsOneWidget, reason: 'lencana kartu ukuran mengikuti BB/TB');
+      expect(find.text('Berat menurut panjang badan (z-score WHO)'), findsOneWidget);
+      expect(c.read(notificationsProvider).first.title, 'Peringatan obesitas: Gilang');
+
+      c.read(routerProvider).push('/child/c_gilang');
+      await tester.pumpAndSettle();
+      expect(find.text('Peringatan obesitas'), findsOneWidget);
+      expect(find.text('Konsultasi sekarang'), findsOneWidget);
     });
   });
 

@@ -49,7 +49,7 @@ select is((select count(*)::int from public.children), 0, 'nakes belum terverifi
 
 -- ------------------------------------------------------------ Dokter yang ditunjuk (Sarah)
 select set_config('request.jwt.claims', json_build_object('sub', :sarah, 'role', 'authenticated')::text, true);
-select is((select count(*)::int from public.children), 9, 'nakes terverifikasi melihat 9 baduta (dashboard)');
+select is((select count(*)::int from public.children), 10, 'nakes terverifikasi melihat 10 baduta (dashboard)');
 select lives_ok($$ insert into public.consult_messages (thread_id, sender_id, body) values ('t_seed', '10000000-0000-4000-8000-000000000014', 'Sama-sama, Bu') $$,
                 'TC-03: nakes terverifikasi yang ditunjuk boleh menjawab');
 select throws_ok($$ insert into public.measurements (child_id, measured_on, weight_kg, height_cm) values ('c_abiyu', current_date, 6.8, 63) $$,

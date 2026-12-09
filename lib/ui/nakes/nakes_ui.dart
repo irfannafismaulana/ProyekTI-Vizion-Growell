@@ -22,7 +22,7 @@ abstract final class NakesColors {
 
 /// Warna status anak & jadwal.
 Color nakesStatusColor(String status) => switch (status) {
-  'Indikasi stunting' || 'Dibatalkan' => NakesColors.red,
+  'Indikasi stunting' || 'Indikasi gizi lebih' || 'Dibatalkan' => NakesColors.red,
   'Perlu perhatian' => NakesColors.amber,
   'Sesuai acuan' || 'Selesai' => NakesColors.green,
   'Terjadwal' => NakesColors.brand,

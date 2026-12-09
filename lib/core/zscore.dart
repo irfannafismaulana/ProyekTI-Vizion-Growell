@@ -132,6 +132,13 @@ Classification classify(Indicator ind, double rawZ) {
 /// Tepat -2,00 tidak memicu peringatan (sesuai TC-02 langkah 3).
 bool isStuntingRisk(double heightForAgeZ) => roundZ(heightForAgeZ) < -2;
 
+/// Peringatan gizi lebih bila z-score BB/TB > +2 SD (Permenkes 2/2020: gizi lebih
+/// > +2 s/d +3, obesitas > +3). Tepat +2,00 belum memicu peringatan.
+bool isOverweightRisk(double? weightForHeightZ) => weightForHeightZ != null && roundZ(weightForHeightZ) > 2;
+
+/// Obesitas: z-score BB/TB > +3 SD.
+bool isObese(double? weightForHeightZ) => weightForHeightZ != null && roundZ(weightForHeightZ) > 3;
+
 /// Umur dalam hari penuh antara tanggal lahir dan tanggal ukur.
 int ageInDays(DateTime birth, DateTime measured) {
   final b = DateTime.utc(birth.year, birth.month, birth.day);
@@ -156,6 +163,12 @@ class GrowthResult {
   final double? zWeightForHeight;
 
   bool get stuntingRisk => isStuntingRisk(zHeightForAge);
+
+  /// Gizi lebih atau obesitas (BB/TB > +2 SD).
+  bool get overweightRisk => isOverweightRisk(zWeightForHeight);
+
+  /// Obesitas (BB/TB > +3 SD).
+  bool get obese => isObese(zWeightForHeight);
 }
 
 /// Hitung ketiga indikator. Melempar [RangeError] bila umur di luar 0–24 bulan.

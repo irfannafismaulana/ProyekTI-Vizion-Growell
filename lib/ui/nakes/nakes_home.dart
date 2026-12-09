@@ -106,8 +106,10 @@ class _Dashboard extends ConsumerWidget {
     final stats = [
       ('Total anak', rows.length, NakesColors.brand),
       ('Indikasi stunting', count('Indikasi stunting'), nakesStatusColor('Indikasi stunting')),
+      ('Indikasi gizi lebih', count('Indikasi gizi lebih'), nakesStatusColor('Indikasi gizi lebih')),
       ('Perlu perhatian', count('Perlu perhatian'), nakesStatusColor('Perlu perhatian')),
       ('Sesuai acuan', count('Sesuai acuan'), nakesStatusColor('Sesuai acuan')),
+      ('Belum diukur', count('Belum diukur'), nakesStatusColor('Belum diukur')),
     ];
     Widget stat((String, int, Color) s) => Expanded(
       child: Panel(
@@ -121,14 +123,13 @@ class _Dashboard extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: spaced([
         const Label('Rekap pertumbuhan baduta • STR terverifikasi'),
-        for (var row = 0; row < 2; row++)
+        for (var row = 0; row < 3; row++)
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [stat(stats[row * 2]), const SizedBox(width: 10), stat(stats[row * 2 + 1])],
             ),
           ),
-        Label('${count('Belum diukur')} anak belum memiliki pengukuran terkini.'),
         ActionButton('Wilayah / ${p ?? 'Semua posyandu'}', () => openPage(context, const FilterPage()), secondary: true),
         ActionButton('Cari nama anak atau orang tua', () => openPage(context, const ChildrenPage()), secondary: true),
         if (rows.isNotEmpty) ...[const Label('Prioritas pemantauan'), ChildTile(row: rows.first)],

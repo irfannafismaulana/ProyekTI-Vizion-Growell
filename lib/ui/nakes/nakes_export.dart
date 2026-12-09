@@ -39,6 +39,7 @@ class _ExportPageState extends ConsumerState<ExportPage> {
     'Panjang (cm)',
     'Z TB/U',
     'Z BB/U',
+    'Z BB/TB',
   ];
 
   List<List<String>> _rows(List<ChildRow> rows) => [
@@ -55,6 +56,7 @@ class _ExportPageState extends ConsumerState<ExportPage> {
         r.last?.heightCm.toString() ?? '',
         r.last == null ? '' : roundZ(r.last!.result.zHeightForAge).toString(),
         r.last == null ? '' : roundZ(r.last!.result.zWeightForAge).toString(),
+        r.last?.result.zWeightForHeight == null ? '' : roundZ(r.last!.result.zWeightForHeight!).toString(),
       ],
   ];
 
@@ -136,7 +138,10 @@ class _ExportPageState extends ConsumerState<ExportPage> {
           children: [
             const Label('Posyandu'),
             Text(p ?? 'Semua posyandu'),
-            Text('${rows.length} baduta • ${rows.where((r) => r.status == 'Indikasi stunting').length} indikasi stunting'),
+            Text(
+              '${rows.length} baduta • ${rows.where((r) => r.status == 'Indikasi stunting').length} indikasi stunting • '
+              '${rows.where((r) => r.status == 'Indikasi gizi lebih').length} indikasi gizi lebih',
+            ),
           ],
         ),
         ActionButton(kIsWeb ? 'Unduh CSV' : 'Bagikan CSV', _busy ? null : () => _export(pdf: false)),

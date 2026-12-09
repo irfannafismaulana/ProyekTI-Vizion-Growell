@@ -428,6 +428,13 @@ class _MeasurementFlowState extends ConsumerState<_MeasurementFlow> {
         valueCard('Tinggi Badan', '${fmtNum(m.heightCm)} cm', Icons.arrow_upward_rounded, brandBlue, const Color(0xFFEEF6F4)),
         valueCard('Berat Badan', '${fmtNum(m.weightKg)} kg', Icons.monitor_weight_outlined, const Color(0xFF16A34A), const Color(0xFFF0FDF4)),
         infoRow('Status pertumbuhan', StatusPill(status)),
+        GrowthWarnings(
+          result: m.result,
+          onConsult: () {
+            Navigator.pop(context);
+            widget.outer.go('/app?tab=2');
+          },
+        ),
         infoRow(
           previous == null ? 'Perubahan' : 'Perubahan dari ${fmtDate(previous.date)}',
           Text(
@@ -488,7 +495,7 @@ class _AddMeasurementPageState extends ConsumerState<AddMeasurementPage> {
           title: Row(children: [const Expanded(child: Text('Hasil pengukuran')), StatusPill(info.status)]),
           content: SingleChildScrollView(child: ResultSummary(result: m.result, showConsultButton: false)),
           actions: [
-            if (m.result.stuntingRisk)
+            if (m.result.stuntingRisk || m.result.overweightRisk)
               TextButton(
                 onPressed: () {
                   Navigator.pop(c);

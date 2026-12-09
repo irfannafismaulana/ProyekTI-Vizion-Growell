@@ -74,7 +74,8 @@ from (values
   ('c_sekar', 'fitri@demo.id', 'Sekar',  'female', 700, 'Posyandu Melati'),
   ('c_nadia', 'wulan@demo.id', 'Nadia',  'female', 500, 'Posyandu Mawar'),
   ('c_bayu',  'wulan@demo.id', 'Bayu',   'male',   650, 'Posyandu Mawar'),
-  ('c_dimas', 'wulan@demo.id', 'Dimas',  'male',   120, 'Posyandu Mawar')
+  ('c_dimas', 'wulan@demo.id', 'Dimas',  'male',   120, 'Posyandu Mawar'),
+  ('c_gilang', 'wulan@demo.id', 'Gilang', 'male',   310, 'Posyandu Mawar')
 ) as c(id, email, name, sex, age_days, posyandu)
 join public.profiles p on p.email = c.email;
 
@@ -92,7 +93,8 @@ from (values
   ('c_sekar', 690, 10.8, 83.5),
   ('c_nadia', 490, 8.2, 72.0),
   ('c_bayu', 640, 9.0, 75.5),
-  ('c_dimas', 110, 6.3, 61.5)
+  ('c_dimas', 110, 6.3, 61.5),
+  ('c_gilang', 240, 10.4, 69.5), ('c_gilang', 270, 11.2, 70.5), ('c_gilang', 300, 11.9, 71.5)
 ) as m(child_id, age, w, h)
 join public.children ch on ch.id = m.child_id;
 

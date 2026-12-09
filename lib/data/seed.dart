@@ -70,6 +70,9 @@ const seedChildren = <SeedChild>[
   SeedChild('c_nadia', 'u_wulan', 'Nadia', Sex.female, 500, 'Posyandu Mawar', 'Kel. Cilandak', [(490, 8.2, 72.0)]),
   SeedChild('c_bayu', 'u_wulan', 'Bayu', Sex.male, 650, 'Posyandu Mawar', 'Kel. Cilandak', [(640, 9.0, 75.5)]),
   SeedChild('c_dimas', 'u_wulan', 'Dimas', Sex.male, 120, 'Posyandu Mawar', 'Kel. Cilandak', [(110, 6.3, 61.5)]),
+  // Gilang: berat badan terus naik melebihi panjang badannya → BB/TB > +3 SD (obesitas).
+  SeedChild('c_gilang', 'u_wulan', 'Gilang', Sex.male, 310, 'Posyandu Mawar', 'Kel. Cilandak',
+      [(240, 10.4, 69.5), (270, 11.2, 70.5), (300, 11.9, 71.5)]),
 ];
 
 const posyanduList = ['Posyandu Melati', 'Posyandu Mawar'];

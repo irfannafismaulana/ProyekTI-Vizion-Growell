@@ -273,6 +273,19 @@ final notificationsProvider = Provider<List<AppNotification>>((ref) {
           '${fmtDmy(a.date)} pukul ${fmtTime(a.date)} dengan ${doc?.name ?? 'dokter'}.', '/consult/${_threadOf(ref, user.id, a.doctorId) ?? ''}'));
     }
     final last = ref.watch(childMeasurementsProvider(c.id)).lastOrNull;
+    // Peringatan dari pengukuran terakhir (stunting, gizi lebih, obesitas) tampil paling atas.
+    if (last != null && c.ageDays <= maxAgeDays) {
+      final r = last.result;
+      if (r.stuntingRisk) {
+        list.insert(0, AppNotification(Icons.warning_amber_rounded, 'Peringatan risiko stunting: ${c.name}',
+            'Panjang badan di bawah standar usia (TB/U ${fmtZ(r.zHeightForAge)}). Segera konsultasikan dengan tenaga kesehatan.', '/child/${c.id}'));
+      }
+      if (r.overweightRisk) {
+        list.insert(0, AppNotification(Icons.warning_amber_rounded, 'Peringatan ${r.obese ? 'obesitas' : 'gizi lebih'}: ${c.name}',
+            'Berat badan berlebih untuk panjang badannya (BB/TB ${fmtZ(r.zWeightForHeight!)}). Konsultasikan pola makan dengan tenaga kesehatan.',
+            '/child/${c.id}'));
+      }
+    }
     if (c.ageDays <= maxAgeDays && (last == null || now.difference(last.date).inDays >= 30)) {
       list.add(AppNotification(Icons.monitor_weight_outlined, 'Waktunya menimbang ${c.name}',
           last == null ? 'Belum ada data pertumbuhan. Timbang & ukur di posyandu.' : 'Pengukuran terakhir ${fmtDate(last.date)}. Timbang & ukur bulan ini di ${c.posyandu}.',

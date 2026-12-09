@@ -352,8 +352,11 @@ class MeasurementCard extends ConsumerWidget {
       );
     }
     final prev = ms.length > 1 ? ms[ms.length - 2] : null;
-    final zH = last.result.zHeightForAge;
-    final cls = classify(Indicator.heightForAge, zH);
+    // Stunting → TB/U; gizi lebih/obesitas → BB/TB (lihat headlineIndicator).
+    final ind = headlineIndicator(last.result);
+    final byWeight = ind == Indicator.weightForHeight;
+    final zH = byWeight ? last.result.zWeightForHeight! : last.result.zHeightForAge;
+    final cls = classify(ind, zH);
     final info = statusOf(last.result);
     final advice = switch (info.status) {
       GrowthStatus.kurang => '${_cap(info.reasons.first)}. Segera periksakan ke Puskesmas dan tambah protein hewani setiap makan.',
@@ -384,9 +387,10 @@ class MeasurementCard extends ConsumerWidget {
           ]),
         ),
         const SizedBox(height: GwSpace.s4),
-        Text('Panjang menurut umur (z-score WHO)', style: GwText.caption.copyWith(color: GwColors.textMuted)),
+        Text(byWeight ? 'Berat menurut panjang badan (z-score WHO)' : 'Panjang menurut umur (z-score WHO)',
+            style: GwText.caption.copyWith(color: GwColors.textMuted)),
         const SizedBox(height: GwSpace.s2),
-        GrowthRuler(z: zH, valueLabel: fmtZ(zH), semanticsLabel: 'Z-score panjang menurut umur ${fmtZ(zH)}, ${cls.label}'),
+        GrowthRuler(z: zH, valueLabel: fmtZ(zH), semanticsLabel: 'Z-score ${byWeight ? 'berat menurut panjang badan' : 'panjang menurut umur'} ${fmtZ(zH)}, ${cls.label}'),
         const SizedBox(height: GwSpace.s3),
         Text(advice, style: GwText.bodyM.copyWith(color: GwColors.textSecondary)),
         const SizedBox(height: GwSpace.s4),
