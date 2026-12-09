@@ -626,7 +626,7 @@ class _JoinRoomPageState extends ConsumerState<JoinRoomPage> {
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
-          _QuizHeader(title: 'Gabung Ruang', subtitle: 'Masukkan kode dari host ruang', onBack: () => context.pop()),
+          _QuizHeader(title: 'Gabung Ruang', subtitle: 'Masukkan kode dari host ruang', onBack: () => popOrGo(context, '/quiz')),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
             child: Column(

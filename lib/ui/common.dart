@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../core/status.dart';
 import '../core/zscore.dart';
@@ -400,4 +401,14 @@ void showInfo(BuildContext context, String msg) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(msg)));
+}
+
+/// Kembali ke halaman sebelumnya; bila halaman dibuka langsung (tautan, muat
+/// ulang web, notifikasi) dan tidak ada riwayat, pindah ke [fallback].
+void popOrGo(BuildContext context, [String fallback = '/app']) {
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    context.go(fallback);
+  }
 }

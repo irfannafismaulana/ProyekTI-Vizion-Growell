@@ -227,6 +227,8 @@ String _message(Object e) => switch (e) {
     };
 
 Future<void> _editProfile(BuildContext context, WidgetRef ref, AppUser u) async {
+  // Diambil sebelum dialog: halaman bisa dibangun ulang saat data profil berubah.
+  final messenger = ScaffoldMessenger.of(context);
   final name = TextEditingController(text: u.name);
   final work = TextEditingController(text: u.workplace ?? '');
   final saved = await showDialog<bool>(
@@ -278,10 +280,11 @@ Future<void> _editProfile(BuildContext context, WidgetRef ref, AppUser u) async 
       );
     },
   );
-  if (saved == true && context.mounted) showInfo(context, 'Data diri diperbarui.');
+  if (saved == true) messenger.showSnackBar(const SnackBar(content: Text('Data diri diperbarui.')));
 }
 
 Future<void> _changePassword(BuildContext context, WidgetRef ref, AppUser u) async {
+  final messenger = ScaffoldMessenger.of(context);
   final current = TextEditingController();
   final next = TextEditingController();
   final confirm = TextEditingController();
@@ -332,7 +335,7 @@ Future<void> _changePassword(BuildContext context, WidgetRef ref, AppUser u) asy
       );
     },
   );
-  if (saved == true && context.mounted) showInfo(context, 'Kata sandi berhasil diganti.');
+  if (saved == true) messenger.showSnackBar(const SnackBar(content: Text('Kata sandi berhasil diganti.')));
 }
 
 void _showPrivacy(BuildContext context) => showDialog<void>(

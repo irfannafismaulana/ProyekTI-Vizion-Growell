@@ -506,7 +506,7 @@ class _AddMeasurementPageState extends ConsumerState<AddMeasurementPage> {
             FilledButton(
               onPressed: () {
                 Navigator.pop(c);
-                context.pop();
+                popOrGo(context);
               },
               child: const Text('Selesai'),
             ),

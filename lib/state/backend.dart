@@ -87,9 +87,12 @@ const demoEmails = {
 
 /// Akses ke Supabase (PostgreSQL + Auth + Realtime). Semua query disaring RLS di server.
 class SupabaseBackend {
-  SupabaseBackend(this.client, {required this.url});
+  SupabaseBackend(this.client, {required this.url, this.key = ''});
   final SupabaseClient client;
   final String url;
+
+  /// Publishable key; dipakai klien sementara saat memeriksa kata sandi lama.
+  final String key;
   RealtimeChannel? _channel;
   final Map<String, Timer> _debounce = {};
 
@@ -362,9 +365,16 @@ class SupabaseBackend {
       .from('profiles')
       .update({'name': name, 'workplace': ?workplace}).eq('id', userId!);
 
-  /// Ganti kata sandi pengguna yang sedang masuk: cek sandi lama dengan masuk ulang, lalu perbarui.
+  /// Ganti kata sandi pengguna yang sedang masuk. Sandi lama diperiksa lewat klien
+  /// sementara (tanpa menyimpan sesi) agar sesi aplikasi tidak ikut berganti, yang
+  /// akan memuat ulang halaman dan menghilangkan pesan konfirmasi.
   Future<void> changePassword({required String email, required String current, required String next}) async {
-    await client.auth.signInWithPassword(email: email, password: current);
+    final probe = SupabaseClient(url, key, authOptions: const AuthClientOptions(autoRefreshToken: false));
+    try {
+      await probe.auth.signInWithPassword(email: email, password: current);
+    } finally {
+      await probe.dispose();
+    }
     await client.auth.updateUser(UserAttributes(password: next));
   }
 

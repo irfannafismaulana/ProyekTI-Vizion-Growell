@@ -321,7 +321,7 @@ class _CallPageState extends ConsumerState<CallPage> {
                     elevation: 6,
                     child: InkWell(
                       customBorder: const CircleBorder(),
-                      onTap: () => context.pop(),
+                      onTap: () => popOrGo(context, '/app?tab=2'),
                       child: const SizedBox(width: 64, height: 64, child: Icon(Icons.call_end, color: Colors.white, size: 34)),
                     ),
                   ),

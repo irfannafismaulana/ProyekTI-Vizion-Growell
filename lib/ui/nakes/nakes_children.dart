@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/nutrition.dart';
 import '../../models.dart';
 import '../../state/providers.dart';
-import '../common.dart' show fmtNum, fmtAge;
+import '../common.dart' show fmtAge, fmtNum, fmtZ;
 import '../growth_pages.dart' show GrowthPage;
 import '../theme/theme.dart';
 import '../widgets/avatar.dart';
@@ -126,7 +126,8 @@ class ChildDetail extends ConsumerWidget {
             if (m != null) const Label('Berat badan              Panjang badan'),
             if (m != null)
               Text(
-                'TB/U ${m.result.zHeightForAge.toStringAsFixed(2)} SD • BB/U ${m.result.zWeightForAge.toStringAsFixed(2)} SD',
+                'TB/U ${fmtZ(m.result.zHeightForAge)} • BB/U ${fmtZ(m.result.zWeightForAge)}'
+                '${m.result.zWeightForHeight == null ? '' : ' • BB/TB ${fmtZ(m.result.zWeightForHeight!)}'} SD',
                 style: GwText.caption.copyWith(color: NakesColors.muted),
               ),
           ],

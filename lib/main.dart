@@ -15,7 +15,7 @@ Future<void> main() async {
   SupabaseBackend? backend;
   if (_supabaseUrl.isNotEmpty && _supabaseKey.isNotEmpty) {
     await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabaseKey);
-    backend = SupabaseBackend(Supabase.instance.client, url: _supabaseUrl);
+    backend = SupabaseBackend(Supabase.instance.client, url: _supabaseUrl, key: _supabaseKey);
   }
   final container = ProviderContainer(overrides: [if (backend != null) backendProvider.overrideWithValue(backend)]);
   // Sesi tersimpan di browser → langsung masuk dan muat data dari database.
