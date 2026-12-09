@@ -150,6 +150,15 @@ docker info           # harus berjalan tanpa error (Docker Desktop sudah dibuka)
 
 ## Cara menjalankan
 
+**Cara tercepat untuk mencoba (pilih salah satu):**
+
+| Cara | Yang dibutuhkan | Data |
+| --- | --- | --- |
+| **HP Android**: pasang APK `Growell-v0.8.0-demo.apk` (minta ke tim) | HP Android, internet | Database online bersama |
+| **Laptop, Mode A**: `flutter run -d chrome` | Git + Flutter + Chrome | Data contoh di memori (hilang saat dimuat ulang) |
+| **Laptop, Mode C**: database online | Git + Flutter + Chrome + file `supabase_cloud.json` (minta ke tim, tidak ada di GitHub) | Database online bersama |
+| **Laptop, Mode B**: database di laptop sendiri | + Docker Desktop + Node.js | Database lokal (paling lengkap untuk uji) |
+
 ### 1. Ambil kode dan pasang dependensi
 ```bash
 git clone https://github.com/irfannafismaulana/ProyekTI-Vizion-Growell.git
@@ -177,7 +186,7 @@ powershell -ExecutionPolicy Bypass -File demo.ps1 -Reset   # kembalikan ke data 
 
 **Manual (Windows, macOS, Linux):**
 ```bash
-npx supabase start          # pertama kali: mengunduh image Docker ±2–3 GB, butuh beberapa menit
+npx supabase@2.122.1 start   # pertama kali: mengunduh image Docker ±2–3 GB, butuh beberapa menit
 flutter run -d chrome --web-port 8093 --dart-define-from-file=supabase_local.json
 ```
 
@@ -185,8 +194,9 @@ Aplikasi terbuka di Chrome pada **http://localhost:8093**. Mode yang sedang akti
 
 Perintah lain:
 ```bash
-npx supabase db reset       # hapus semua data, buat ulang skema + data contoh
-npx supabase stop           # matikan database (data tetap tersimpan)
+npx supabase@2.122.1 db reset   # hapus semua data, buat ulang skema + data contoh
+npx supabase@2.122.1 stop       # matikan database (data tetap tersimpan)
+# Versi CLI dikunci 2.122.1: `npx supabase` tanpa versi kini mengunduh 3.x yang belum diuji.
 ```
 
 > Port 8093 wajib dipakai pada Mode B karena alamat ini terdaftar di konfigurasi Auth (`supabase/config.toml`).
@@ -197,7 +207,7 @@ Bila memperbarui dari versi lama, `demo.ps1` otomatis menerapkan migrasi baru (`
 
 Semua anggota tim memakai **database yang sama** lewat internet; cukup Flutter + Chrome.
 
-1. Pastikan file `supabase_cloud.json` ada (isi URL + *publishable key* proyek Supabase; contoh format di `supabase_cloud.example.json`).
+1. Minta isi file `supabase_cloud.json` ke tim (URL + *publishable key* proyek Supabase; format di `supabase_cloud.example.json`), simpan di folder proyek. File ini sengaja tidak ada di GitHub.
 2. Jalankan:
    ```powershell
    powershell -ExecutionPolicy Bypass -File demo.ps1 -Cloud
@@ -212,7 +222,7 @@ Proyek online GroWell: `growell` (ref `zreumtxexbpufxdfdmpw`, region Singapura),
 Perbedaan dengan lokal:
 - **Proyek dijeda** bila 7 hari tidak dipakai. Buka https://supabase.com/dashboard → proyek `growell` → **Restore project** (± 2–5 menit) sebelum demo. Proyek gratis yang dijeda > 90 hari tidak bisa dipulihkan dari dashboard.
 - **Lupa password** online butuh SMTP sendiri (PRD F1): paket gratis tanpa SMTP hanya mengirim email ke anggota tim.
-- Fitur v0.6 (kuis live, AI, STR, foto, push) perlu migrasi + Edge Function dikirim ke cloud dulu — lihat [Pindah ke Supabase cloud](#pindah-ke-supabase-cloud).
+- Database online sudah memakai skema **v0.8** (kuis live, AI, STR, jadwal & rekomendasi nakes, foto profil). Migrasi baru berikutnya perlu dikirim dulu — lihat [Pindah ke Supabase cloud](#pindah-ke-supabase-cloud).
 - Tanggal data contoh mengikuti hari saat data dimasukkan (3 Nov 2026), jadi lama-lama terlihat "lampau".
 
 ### Mode rilis (tanpa fitur demo)
@@ -235,10 +245,10 @@ Tanpa kunci, asisten tetap berjalan dengan jawaban berbasis aturan dan menampilk
 ### Build Android (APK)
 Butuh Android SDK + JDK 17 (`flutter doctor` baris *Android toolchain* bercentang).
 ```powershell
-powershell -ExecutionPolicy Bypass -File build_apk.ps1            # hasil: dist\GroWell-v0.6.0-demo.apk (ada tombol akun demo)
-powershell -ExecutionPolicy Bypass -File build_apk.ps1 -Release   # hasil: dist\GroWell-v0.6.0.apk (tanpa fitur demo)
+powershell -ExecutionPolicy Bypass -File build_apk.ps1            # hasil: dist\Growell-v0.8.0-demo.apk (ada tombol akun demo)
+powershell -ExecutionPolicy Bypass -File build_apk.ps1 -Release   # hasil: dist\Growell-v0.8.0.apk (tanpa fitur demo)
 ```
-Nama aplikasi di HP: **GroWell**, ikon dari logo GroWell (`assets/icon/`). Untuk mengganti ikon: ubah `assets/logo_icon.png`, lalu `dart run tool/make_icon.dart` dan `dart run flutter_launcher_icons`.
+Nama aplikasi di HP: **Growell**, ikon dari logo Growell (`assets/icon/`). Untuk mengganti ikon: ubah `assets/logo_icon.png`, lalu `dart run tool/make_icon.dart` dan `dart run flutter_launcher_icons`.
 APK memakai database **online** (HP tidak bisa menjangkau `127.0.0.1` laptop). Tambahkan `--dart-define-from-file=firebase_config.json` untuk push notification. Build ini masih ditandatangani kunci *debug*; untuk Play Store buat *keystore* rilis sendiri.
 
 ---
@@ -249,9 +259,9 @@ Password semua akun: **`demo123`**.
 
 | Peran | Email | Isi data |
 | --- | --- | --- |
-| Orang tua | `rani@demo.id` | Abiyu (6 bln, perlu perhatian) & Alya (9 bln, normal), catatan makan, 2 percakapan, catatan konsultasi, jadwal kontrol |
+| Orang tua | `rani@demo.id` | Abiyu (6 bln, risiko stunting) & Alya (9 bln, normal), catatan makan, 2 percakapan, catatan konsultasi, jadwal kontrol |
 | Orang tua | `fitri@demo.id` | Rafa, Kenzo, Citra, Sekar |
-| Orang tua | `wulan@demo.id` | Nadia, Bayu, Dimas |
+| Orang tua | `wulan@demo.id` | Nadia, Bayu, Dimas, **Gilang (contoh obesitas)** |
 | Remaja | `dina@demo.id` | Skor kuis minggu ini |
 | Nakes | `sarah@demo.id` | Dokter Abiyu (chat, catatan, jadwal) |
 | Nakes | `irfan@demo.id` | Chat dengan Rani |
