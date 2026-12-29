@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../config.dart';
-import '../data/seed.dart';
 import '../models.dart';
 import '../state/providers.dart';
 import '../util/files.dart';
@@ -12,33 +11,31 @@ import 'nakes/nakes_ui.dart' as nk;
 
 final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
-/// Kerangka layar autentikasi (desain "Register"): logo di atas, panel biru membulat di bawah.
+/// Kerangka layar autentikasi v2: logo di atas, judul di tengah, formulir di kartu daun.
 class _AuthScaffold extends StatelessWidget {
-  const _AuthScaffold({required this.title, required this.children});
+  const _AuthScaffold({required this.title, required this.children, this.subtitle});
   final String title;
+  final String? subtitle;
   final List<Widget> children;
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: LayoutBuilder(
-        builder: (context, box) => SingleChildScrollView(
+      backgroundColor: GwColors.page,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(GwSpace.screen, GwSpace.s8, GwSpace.screen, GwSpace.s8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Padding(padding: EdgeInsets.fromLTRB(32, 48, 32, 28), child: AppLogo(height: 190)),
-            Container(
-              constraints: BoxConstraints(minHeight: (box.maxHeight - 266).clamp(0, double.infinity)),
-              decoration: const BoxDecoration(
-                color: brandBlue,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              padding: const EdgeInsets.fromLTRB(20, 32, 20, 28),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(title,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 22),
-                ...children,
-              ]),
+            const AppLogo(height: 132),
+            const SizedBox(height: GwSpace.s6),
+            Text(title, textAlign: TextAlign.center, style: GwText.titleL.copyWith(color: GwColors.textPrimary)),
+            if (subtitle != null) ...[
+              const SizedBox(height: GwSpace.s1),
+              Text(subtitle!, textAlign: TextAlign.center, style: GwText.bodyM.copyWith(color: GwColors.textMuted)),
+            ],
+            const SizedBox(height: GwSpace.s5),
+            LeafCard(
+              padding: const EdgeInsets.fromLTRB(GwSpace.s5, GwSpace.s2, GwSpace.s5, GwSpace.s5),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
             ),
           ]),
         ),
@@ -52,23 +49,16 @@ class _Label extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 12, bottom: 8),
-        child: Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+        padding: const EdgeInsets.only(top: GwSpace.s3, bottom: GwSpace.s2),
+        child: Text(text, style: GwText.label.copyWith(color: GwColors.textPrimary)),
       );
 }
 
+/// Kolom isian memakai tema global (InputDecorationTheme di app_theme.dart).
 InputDecoration _panelInput(String hint, {Widget? suffix}) => InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF8E9C96)),
-      filled: true,
-      fillColor: Colors.white,
-      isDense: false,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       suffixIcon: suffix,
-      errorStyle: const TextStyle(color: Color(0xFFFFE4E6), fontWeight: FontWeight.w600),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFCDD3CC))),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFCDD3CC))),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF9BD0C7), width: 2)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: GwSpace.s4, vertical: GwSpace.s4),
     );
 
 class _PanelField extends StatefulWidget {
@@ -90,13 +80,13 @@ class _PanelFieldState extends State<_PanelField> {
         obscureText: widget.password && _hidden,
         validator: widget.validator,
         keyboardType: widget.keyboard,
-        style: const TextStyle(fontSize: 16),
+        style: GwText.bodyL.copyWith(color: GwColors.textPrimary),
         decoration: _panelInput(
           widget.hint,
           suffix: widget.password
               ? IconButton(
                   tooltip: _hidden ? 'Tampilkan password' : 'Sembunyikan password',
-                  icon: Icon(_hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: Colors.black87),
+                  icon: Icon(_hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: GwColors.textMuted),
                   onPressed: () => setState(() => _hidden = !_hidden),
                 )
               : null,
@@ -104,28 +94,17 @@ class _PanelFieldState extends State<_PanelField> {
       );
 }
 
-/// Tombol putih pada panel biru ("Daftar", "Masuk").
+/// Tombol utama formulir ("Daftar", "Masuk").
 class _PanelButton extends StatelessWidget {
   const _PanelButton(this.label, this.onPressed);
   final String label;
   final VoidCallback onPressed;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 24),
+        padding: const EdgeInsets.only(top: GwSpace.s5),
         child: SizedBox(
-          height: 54,
-          child: FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFFFFAFA),
-              foregroundColor: Colors.black,
-              elevation: 3,
-              shadowColor: Colors.black38,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            ),
-            onPressed: onPressed,
-            child: Text(label),
-          ),
+          height: 52,
+          child: FilledButton(style: FilledButton.styleFrom(textStyle: GwText.titleS), onPressed: onPressed, child: Text(label)),
         ),
       );
 }
@@ -137,13 +116,10 @@ class _SwitchLink extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 14),
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text('$question ', style: const TextStyle(color: Colors.white, fontSize: 15)),
-          InkWell(
-            onTap: onTap,
-            child: Text(action, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
-          ),
+        padding: const EdgeInsets.only(top: GwSpace.s3),
+        child: Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text('$question ', style: GwText.bodyM.copyWith(color: GwColors.textSecondary)),
+          TextButton(onPressed: onTap, child: Text(action)),
         ]),
       );
 }
@@ -153,10 +129,10 @@ class _ErrorText extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(top: 12),
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: const Color(0xFFFFE4E6), borderRadius: BorderRadius.circular(10)),
-        child: Text(text, style: const TextStyle(color: Color(0xFF9F1239))),
+        margin: const EdgeInsets.only(top: GwSpace.s3),
+        padding: const EdgeInsets.all(GwSpace.s3),
+        decoration: BoxDecoration(color: GwTone.kurang.bg, borderRadius: GwRadius.rMd),
+        child: Text(text, style: GwText.bodyM.copyWith(color: GwTone.kurang.fg)),
       );
 }
 
@@ -184,58 +160,32 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
   }
 
-  void _demo(String email) {
-    _email.text = email;
-    _pass.text = demoPassword;
-    _login();
+  @override
+  void dispose() {
+    _email.dispose();
+    _pass.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    Widget chip(IconData icon, String label, String email) => ActionChip(
-          avatar: Icon(icon, size: 18, color: brandBlue),
-          label: Text(label),
-          labelStyle: const TextStyle(color: brandBlue, fontWeight: FontWeight.w600),
-          backgroundColor: Colors.white,
-          side: BorderSide.none,
-          shape: const StadiumBorder(),
-          onPressed: () => _demo(email),
+    return _AuthScaffold(
+          title: 'Masuk ke Growell',
+          subtitle: 'Pantau tumbuh kembang, cegah stunting',
+          children: [
+            const _Label('Email'),
+            _PanelField(controller: _email, hint: 'nama@email.com', keyboard: TextInputType.emailAddress),
+            const _Label('Password'),
+            _PanelField(controller: _pass, hint: 'Masukkan password', password: true),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(onPressed: () => context.push('/forgot'), child: const Text('Lupa password?')),
+            ),
+            if (_error != null) _ErrorText(_error!),
+            _PanelButton(_busy ? 'Memuat data...' : 'Masuk', _busy ? () {} : _login),
+            _SwitchLink('Belum punya akun?', 'Daftar', () => context.push('/register')),
+          ],
         );
-    return _AuthScaffold(title: 'Masuk Ke Growell', children: [
-      const _Label('Email'),
-      _PanelField(controller: _email, hint: 'Masukkan Email', keyboard: TextInputType.emailAddress),
-      const _Label('Password'),
-      _PanelField(controller: _pass, hint: 'Masukkan Password', password: true),
-      Align(
-        alignment: Alignment.centerRight,
-        child: TextButton(
-          onPressed: () => context.push('/forgot'),
-          child: const Text('Lupa Password?', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-        ),
-      ),
-      if (_error != null) _ErrorText(_error!),
-      _PanelButton(_busy ? 'Memuat data...' : 'Masuk', _busy ? () {} : _login),
-      _SwitchLink('Belum Punya Akun?', 'Daftar', () => context.push('/register')),
-      if (ref.watch(showDemoProvider)) ...[
-        const SizedBox(height: 26),
-        const Text('Akun demo (prototype – data contoh):', style: TextStyle(color: Colors.white70, fontSize: 13)),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          chip(Icons.family_restroom, 'Orang tua', 'rani@demo.id'),
-          chip(Icons.school, 'Remaja', 'dina@demo.id'),
-          chip(Icons.medical_services, 'Tenaga kesehatan', 'sarah@demo.id'),
-          chip(Icons.hourglass_top, 'Nakes belum terverifikasi', 'candra@demo.id'),
-          chip(Icons.admin_panel_settings, 'Admin', 'admin@demo.id'),
-        ]),
-        const SizedBox(height: 8),
-        Text(
-          ref.watch(backendProvider) == null
-              ? 'Semua akun demo memakai password: demo123 • Mode lokal (data di memori)'
-              : 'Semua akun demo memakai password: demo123 • Terhubung ke database ${ref.watch(backendProvider)!.url}',
-          style: const TextStyle(color: Colors.white70, fontSize: 12),
-        ),
-      ],
-    ]);
   }
 }
 
@@ -292,41 +242,32 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   @override
   Widget build(BuildContext context) {
     String? req(String? v) => (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null;
-    Widget roleChip(Role r, String label) {
-      final sel = _role == r;
-      return Material(
-        color: sel ? Colors.white : Colors.white.withValues(alpha: 0.12),
-        shape: const StadiumBorder(side: BorderSide(color: Colors.white)),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: () => setState(() => _role = r),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-            child: Text(label, style: TextStyle(color: sel ? brandBlue : Colors.white, fontWeight: FontWeight.w700)),
-          ),
-        ),
-      );
-    }
+    Widget roleChip(Role r, String label) => ChoiceChip(
+          label: Text(label),
+          selected: _role == r,
+          showCheckmark: false,
+          onSelected: (_) => setState(() => _role = r),
+        );
 
     return Form(
       key: _form,
-      child: _AuthScaffold(title: 'Daftar Ke Growell', children: [
+      child: _AuthScaffold(title: 'Daftar ke Growell', children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const _Label('Nama Depan'),
+              const _Label('Nama depan'),
               _PanelField(controller: _first, hint: 'Masukkan Nama', validator: req),
             ]),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const _Label('Nama Belakang'),
+              const _Label('Nama belakang'),
               _PanelField(controller: _last, hint: 'Masukkan Nama'),
             ]),
           ),
         ]),
-        const _Label('Daftar Sebagai'),
+        const _Label('Daftar sebagai'),
         Wrap(spacing: 8, runSpacing: 8, children: [
           roleChip(Role.parent, 'Orang Tua'),
           roleChip(Role.teen, 'Remaja'),
@@ -340,7 +281,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               Role.teen => 'Edukasi (Reels & artikel) dan kuis kesehatan.',
               _ => 'Dashboard monitoring & konsultasi, aktif setelah STR diverifikasi admin.',
             },
-            style: const TextStyle(color: Colors.white70, fontSize: 12.5),
+            style: GwText.caption.copyWith(color: GwColors.textMuted),
           ),
         ),
         const _Label('Email'),
@@ -365,20 +306,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           _PanelField(controller: _str, hint: 'Masukkan Nomor STR', validator: req),
           const SizedBox(height: 10),
           OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              side: const BorderSide(color: Colors.white),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-            ),
             icon: Icon(_strFile != null ? Icons.check_circle : Icons.upload_file),
             label: Text(_strFile?.name ?? 'Pilih Dokumen STR', maxLines: 1, overflow: TextOverflow.ellipsis),
             onPressed: _pickStr,
           ),
-          const Padding(
-            padding: EdgeInsets.only(top: 6),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
             child: Text('PDF/JPG/PNG maks. 5 MB. Dokumen hanya bisa dilihat Anda dan admin. Akun aktif setelah admin memverifikasi STR.',
-                style: TextStyle(color: Colors.white70, fontSize: 12)),
+                style: GwText.caption.copyWith(color: GwColors.textMuted)),
           ),
         ],
         const _Label('Password'),
@@ -388,7 +323,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           password: true,
           validator: (v) => (v ?? '').length < 8 ? 'Minimal 8 karakter' : null,
         ),
-        const _Label('Konfirmasi Password'),
+        const _Label('Konfirmasi password'),
         _PanelField(
           controller: _pass2,
           hint: 'Masukkan Ulang Password',
@@ -396,7 +331,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           validator: (v) => v != _pass.text ? 'Konfirmasi tidak sama dengan password' : null,
         ),
         _PanelButton(_busy ? 'Mendaftarkan...' : 'Daftar', _submit),
-        _SwitchLink('Sudah Punya Akun?', 'Masuk', () => context.go('/login')),
+        _SwitchLink('Sudah punya akun?', 'Masuk', () => context.go('/login')),
       ]),
     );
   }
@@ -461,21 +396,21 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
 
   @override
   Widget build(BuildContext context) {
-    return _AuthScaffold(title: _step == 1 ? 'Verifikasi Kode' : 'Reset Password', children: [
+    return _AuthScaffold(title: _step == 1 ? 'Verifikasi kode' : 'Atur ulang password', children: [
       Text(
         switch (_step) {
           0 => 'Masukkan email untuk menerima kode verifikasi (OTP).',
           1 => 'Masukkan 6 digit kode verifikasi yang dikirim ke ${_email.text}.',
           _ => 'Masukkan password baru dan konfirmasinya.',
         },
-        style: const TextStyle(color: Colors.white, fontSize: 15),
+        style: GwText.bodyM.copyWith(color: GwColors.textSecondary),
       ),
       if (_step == 0) ...[const _Label('Email'), _PanelField(controller: _email, hint: 'Masukkan Email')],
       if (_step == 1) ...[const _Label('Kode OTP'), _PanelField(controller: _otp, hint: '6 digit kode', keyboard: TextInputType.number)],
       if (_step == 2) ...[
-        const _Label('Password Baru'),
+        const _Label('Password baru'),
         _PanelField(controller: _pass, hint: 'Masukkan Password', password: true),
-        const _Label('Konfirmasi Password'),
+        const _Label('Konfirmasi password'),
         _PanelField(controller: _pass2, hint: 'Masukkan Ulang Password', password: true),
       ],
       if (_error != null) _ErrorText(_error!),
@@ -550,53 +485,4 @@ class _PendingVerificationPageState extends ConsumerState<PendingVerificationPag
       ],
     );
   }
-}
-
-// ---------------------------------------------------------------- Login cepat untuk demo
-/// `/demo/<userId>?next=/rute` — mode lokal langsung masuk; mode database login
-/// dengan email akun demo dan password demo123.
-class DemoLoginPage extends ConsumerStatefulWidget {
-  const DemoLoginPage({super.key, required this.userId, required this.next});
-  final String userId;
-  final String next;
-  @override
-  ConsumerState<DemoLoginPage> createState() => _DemoLoginPageState();
-}
-
-class _DemoLoginPageState extends ConsumerState<DemoLoginPage> {
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _go());
-  }
-
-  Future<void> _go() async {
-    final session = ref.read(sessionProvider.notifier);
-    if (ref.read(backendProvider) == null) {
-      session.loginAs(widget.userId);
-    } else {
-      final email = demoEmails[widget.userId] ?? widget.userId;
-      final err = await session.login(email, demoPassword);
-      if (err != null) {
-        if (mounted) setState(() => _error = err);
-        return;
-      }
-    }
-    if (mounted) context.go(widget.next);
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        body: Center(
-          child: _error == null
-              ? const Column(mainAxisSize: MainAxisSize.min, children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Masuk ke akun demo...'),
-                ])
-              : Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center)),
-        ),
-      );
 }

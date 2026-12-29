@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'config.dart';
 import 'models.dart';
 import 'state/providers.dart';
 import 'ui/admin_pages.dart';
@@ -40,15 +39,13 @@ bool _allowed(Role role, String path) {
   return true;
 }
 
-/// Router dibuat sekali; redirect dievaluasi ulang lewat [GroWellApp] yang
+/// Router dibuat sekali; redirect dievaluasi ulang lewat [GrowellApp] yang
 /// memanggil `router.refresh()` setiap kali pengguna aktif berubah.
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/login',
     redirect: (context, state) {
       final path = state.uri.path;
-      // PRD F4: login cepat akun demo hanya pada build demo / mode lokal.
-      if (path.startsWith('/demo/')) return ref.read(showDemoProvider) ? null : '/login';
       final user = ref.read(currentUserProvider);
       if (user == null) return _public.contains(path) ? null : '/login';
       if (user.role == Role.health && !user.verified) return path == '/pending' ? null : '/pending';
@@ -61,11 +58,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/register', builder: (_, _) => const RegisterPage()),
       GoRoute(path: '/forgot', builder: (_, _) => const ForgotPasswordPage()),
       GoRoute(path: '/pending', builder: (_, _) => const PendingVerificationPage()),
-      // Login cepat untuk demo: /demo/<userId>?next=/rute
-      GoRoute(
-        path: '/demo/:userId',
-        builder: (_, s) => DemoLoginPage(userId: s.pathParameters['userId']!, next: s.uri.queryParameters['next'] ?? '/app'),
-      ),
       GoRoute(
         path: '/app',
         builder: (_, s) => HomeShell(initialTab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0),
@@ -106,8 +98,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-class GroWellApp extends ConsumerWidget {
-  const GroWellApp({super.key});
+class GrowellApp extends ConsumerWidget {
+  const GrowellApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

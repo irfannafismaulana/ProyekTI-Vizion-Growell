@@ -9,17 +9,18 @@ import 'package:growell/state/providers.dart';
 import 'package:growell/state/quiz_engine.dart';
 
 void main() {
-  testWidgets('Login demo per peran membuka menu sesuai hak akses', (tester) async {
+  testWidgets('Login lewat formulir membuka menu sesuai hak akses peran', (tester) async {
     tester.view.physicalSize = const Size(430, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const ProviderScope(child: GroWellApp()));
+    await tester.pumpWidget(const ProviderScope(child: GrowellApp()));
     await tester.pumpAndSettle();
-    expect(find.text('Masuk Ke Growell'), findsOneWidget);
+    expect(find.text('Masuk ke Growell'), findsOneWidget);
 
-    await tester.tap(find.text('Remaja'));
-    await tester.pumpAndSettle();
+    expect(find.text('Coba dengan akun demo'), findsNothing, reason: 'tidak ada jalan pintas akun demo');
+
+    await masukLewatForm(tester, 'dina@demo.id');
     expect(find.text('Halo, Dina 👋'), findsOneWidget);
     expect(find.text('Konsultasi'), findsNothing, reason: 'remaja tidak punya menu konsultasi');
     expect(find.text('Kuis'), findsOneWidget);
@@ -30,11 +31,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const ProviderScope(child: GroWellApp()));
+    await tester.pumpWidget(const ProviderScope(child: GrowellApp()));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Nakes belum terverifikasi'));
-    await tester.tap(find.text('Nakes belum terverifikasi'));
-    await tester.pumpAndSettle();
+    await masukLewatForm(tester, 'candra@demo.id');
     expect(find.text('Menunggu verifikasi'), findsWidgets);
     expect(find.text('Dokumen STR belum diunggah'), findsOneWidget);
   });
@@ -95,7 +94,7 @@ void main() {
     addTearDown(tester.view.reset);
     final c = ProviderContainer();
     addTearDown(c.dispose);
-    await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const GroWellApp()));
+    await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const GrowellApp()));
     await tester.pumpAndSettle();
     if (loginAs != null) {
       c.read(sessionProvider.notifier).loginAs(loginAs);
@@ -150,4 +149,13 @@ void main() {
     // Rute foto makanan lama sudah tidak ada.
     expect(c.read(routerProvider).configuration.routes.whereType<GoRoute>().any((r) => r.path == '/child/:id/food'), isFalse);
   });
+}
+
+/// Masuk lewat formulir login, seperti pengguna sungguhan.
+Future<void> masukLewatForm(WidgetTester tester, String email) async {
+  await tester.enterText(find.byType(TextField).at(0), email);
+  await tester.enterText(find.byType(TextField).at(1), 'demo123');
+  await tester.ensureVisible(find.widgetWithText(FilledButton, 'Masuk'));
+  await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
+  await tester.pumpAndSettle();
 }

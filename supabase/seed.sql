@@ -16,7 +16,7 @@ with akun (id, email, name, role, str_number, title, specialty, exp, workplace) 
     ('10000000-0000-4000-8000-000000000015'::uuid, 'rina@demo.id',   'Rina Kartika, S.Gz.',      'health', 'STR-CONTOH-0005', 'Ahli gizi (dietisien)', 'Ahli Gizi', 6, 'Puskesmas Contoh'),
     ('10000000-0000-4000-8000-000000000016'::uuid, 'candra@demo.id', 'dr. Candra Wijaya',        'health', 'STR-CONTOH-0006', 'Dokter umum', 'Dokter Umum', 2, 'Klinik Contoh'),
     ('10000000-0000-4000-8000-000000000017'::uuid, 'dewi@demo.id',   'Bd. Dewi Lestari, A.Md.Keb', 'health', 'STR-CONTOH-0007', 'Bidan', 'Bidan', 3, 'Posyandu Mawar'),
-    ('10000000-0000-4000-8000-000000000099'::uuid, 'admin@demo.id',  'Admin GroWell',            'admin',  null, null, null, null, null)
+    ('10000000-0000-4000-8000-000000000099'::uuid, 'admin@demo.id',  'Admin Growell',            'admin',  null, null, null, null, null)
 ),
 users as (
   insert into auth.users (

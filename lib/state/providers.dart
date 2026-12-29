@@ -12,7 +12,7 @@ import '../util/files.dart';
 import 'backend.dart';
 import 'push.dart';
 
-export 'backend.dart' show backendProvider, syncErrorProvider, pushMessageProvider, demoEmails, describeBackendError;
+export 'backend.dart' show backendProvider, syncErrorProvider, pushMessageProvider, describeBackendError;
 
 /// Dua mode data:
 /// - lokal (tanpa konfigurasi Supabase, dipakai uji otomatis): data contoh di memori;

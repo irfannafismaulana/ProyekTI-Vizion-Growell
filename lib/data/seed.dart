@@ -39,7 +39,7 @@ const seedUsers = <AppUser>[
       title: 'Bidan', specialty: 'Bidan', experienceYears: 3, workplace: 'Posyandu Mawar',
       strDocumentPath: 'lokal/str_dewi.jpg',
       strReviewNote: 'Nomor STR pada dokumen belum terbaca jelas. Unggah ulang hasil pindai yang lebih jelas.'),
-  AppUser(id: 'u_admin', name: 'Admin GroWell', email: 'admin@demo.id', password: demoPassword, role: Role.admin),
+  AppUser(id: 'u_admin', name: 'Admin Growell', email: 'admin@demo.id', password: demoPassword, role: Role.admin),
 ];
 
 class SeedChild {
