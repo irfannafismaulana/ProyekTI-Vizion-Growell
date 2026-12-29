@@ -1,4 +1,4 @@
-// GroWell — service worker push notification web (PRD F8).
+// Growell — service worker push notification web (PRD F8).
 // Konfigurasi Firebase dibuat oleh demo.ps1 dari firebase_config.json ke web/firebase-config.js
 // (diabaikan git). Tanpa berkas itu service worker tidak melakukan apa-apa.
 try {
@@ -16,7 +16,7 @@ if (self.GROWELL_FIREBASE) {
   messaging.onBackgroundMessage((payload) => {
     if (payload.notification) return; // sudah ditampilkan otomatis oleh FCM
     const d = payload.data || {};
-    self.registration.showNotification(d.title || 'GroWell', { body: d.body || '', icon: 'icons/Icon-192.png', data: d });
+    self.registration.showNotification(d.title || 'Growell', { body: d.body || '', icon: 'icons/Icon-192.png', data: d });
   });
 }
 

@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'state/providers.dart';
 
-/// PRD F4: build rilis memakai `--dart-define=GROWELL_DEMO=false` agar tombol akun demo,
-/// rute login cepat `/demo/…`, kode OTP contoh, dan tombol simulasi tidak tampil.
+/// PRD F4: build rilis memakai `--dart-define=GROWELL_DEMO=false` agar kode OTP contoh
+/// dan petunjuk khusus demo tidak tampil. Akun demo masuk lewat formulir login biasa.
 const demoBuild = bool.fromEnvironment('GROWELL_DEMO', defaultValue: true);
 
 /// Fitur demo tampil pada build demo, dan selalu pada mode lokal (data contoh di memori).

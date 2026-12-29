@@ -20,5 +20,5 @@ Future<void> main() async {
   final container = ProviderContainer(overrides: [if (backend != null) backendProvider.overrideWithValue(backend)]);
   // Sesi tersimpan di browser → langsung masuk dan muat data dari database.
   await container.read(sessionProvider.notifier).restore();
-  runApp(UncontrolledProviderScope(container: container, child: const GroWellApp()));
+  runApp(UncontrolledProviderScope(container: container, child: const GrowellApp()));
 }

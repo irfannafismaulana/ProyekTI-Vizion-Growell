@@ -24,7 +24,7 @@ void main() {
     addTearDown(tester.view.reset);
     final c = ProviderContainer();
     addTearDown(c.dispose);
-    await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const GroWellApp()));
+    await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const GrowellApp()));
     await tester.pumpAndSettle();
     if (loginAs != null) {
       c.read(sessionProvider.notifier).loginAs(loginAs);

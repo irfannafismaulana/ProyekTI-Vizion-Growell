@@ -1,292 +1,217 @@
-# Product Requirements Document (PRD) — GroWell
+# PRD — GroWell: dari Prototype ke Fitur Live
 
-| Item | Keterangan |
-| --- | --- |
-| Produk | GroWell, aplikasi pencegahan stunting dan tumbuh kembang anak |
-| Tim | Kelompok 2 / Vizion, mata kuliah Proyek TI, Program Studi Teknologi Informasi, Universitas Telkom |
-| Mitra | Dinas Kesehatan Kabupaten Natuna |
-| Dosen pengampu | Syifa Nurgaida Yutia, S.TR., M.T. |
-| Versi dokumen | 1.0 (draf), 4 November 2026 |
-| Status produk | Prototype v0.3 (lihat [README](../README.md)) |
-| Acuan | SRS Vizion 23-002 GroWell, Project Charter GroWell final, Laporan Progress Proyek TI 1, [`testcase.md`](../testcase.md), [`DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md) |
+| | |
+|---|---|
+| Dokumen | Product Requirements Document — fitur live GroWell |
+| Versi aplikasi | v0.7 (`growell_app_v0.7/`) |
+| Tanggal | 23 November 2026 (diperbarui 9 Desember 2026) |
+| Pemilik | Tim GroWell (Vizion) — backend: Muhammad Farid Irham |
+| Status | Fase 1–4 dikerjakan di v0.6; v0.7: tampilan nakes desain Tenakes (F15) + fitur foto/AI makanan dihapus (F3, F7, F10); v0.8: tema teal v2 seluruh aplikasi, foto profil & Pengaturan (F16); fase 5–6 direncanakan |
 
-Bila PRD ini berbeda dengan dokumen lain, **Project Charter final** menjadi acuan utama karena merupakan kesepakatan dengan
-mitra dan dosen. Perbedaan yang ditemukan dicatat di bagian [Keputusan dan hal yang perlu disamakan](#keputusan-dan-hal-yang-perlu-disamakan).
+Dokumen ini mendaftar fitur GroWell yang **masih simulasi / hanya untuk pengujian** di prototype v0.5, lalu menjelaskan apa yang dibutuhkan agar fitur itu benar-benar berjalan (live) untuk pengguna sungguhan: kebutuhan fungsional, desain teknis, kriteria penerimaan, dan apa yang harus disiapkan tim (akun/kunci layanan).
 
 ---
 
-## Daftar isi
-1. [Ringkasan](#ringkasan)
-2. [Latar belakang dan masalah](#latar-belakang-dan-masalah)
-3. [Tujuan dan indikator keberhasilan](#tujuan-dan-indikator-keberhasilan)
-4. [Pengguna](#pengguna)
-5. [Lingkup](#lingkup)
-6. [Kebutuhan fungsional](#kebutuhan-fungsional)
-7. [Kebutuhan non-fungsional](#kebutuhan-non-fungsional)
-8. [Platform dan teknologi](#platform-dan-teknologi)
-9. [Jadwal dan milestone](#jadwal-dan-milestone)
-10. [Rencana pasca-MVP](#rencana-pasca-mvp)
-11. [Risiko](#risiko)
-12. [Asumsi dan ketergantungan](#asumsi-dan-ketergantungan)
-13. [Keputusan dan hal yang perlu disamakan](#keputusan-dan-hal-yang-perlu-disamakan)
+## 1. Latar belakang
+
+Prototype v0.5 sudah memakai Supabase sungguhan untuk data inti (akun, anak, pengukuran, catatan makan, konsultasi, video nakes, skor kuis) dengan Row Level Security. Namun beberapa fitur yang tampak di layar masih disimulasikan agar alur bisa didemokan. Sebelum GroWell dipakai orang tua, remaja, dan tenaga kesehatan sungguhan, fitur-fitur itu harus diganti dengan layanan nyata atau diberi batasan yang jelas.
+
+## 2. Ringkasan status
+
+| # | Fitur | Status v0.5 | Rencana | Fase |
+|---|---|---|---|---|
+| F1 | Email OTP (lupa password) | Lokal: kode tetap `123456`; cloud: email bawaan Supabase hanya ke anggota tim | SMTP sendiri di Supabase Auth | 1 |
+| F2 | Unggah dokumen STR nakes | Simulasi (`dokumen_STR.pdf (simulasi)`) | Bucket privat `str-documents`, admin membuka dokumen asli | 1 |
+| F3 | Foto makanan & foto anak | — | **Dihapus di v0.7** (keputusan tim): gizi & tinggi/berat diinput manual | — |
+| F4 | Akun & data demo | Akun demo masuk lewat formulir login biasa, seed `demo123` | Saklar `GROWELL_DEMO`; build rilis tanpa demo & tanpa seed | 1 |
+| F5 | Kuis multiplayer | Lawan bot, kode ruang demo `GRW24A` | Ruang antar-perangkat via Supabase Realtime, skor dihitung server | 2 |
+| F6 | AI pendamping gizi | Pencocokan kata kunci | LLM via NanoGPT lewat Edge Function | 3 |
+| F7 | Deteksi gizi dari foto makanan | — | **Dihapus di v0.7**: diganti input manual (menu + porsi) | — |
+| F8 | Push notification | Hanya pengingat di dalam aplikasi | Firebase Cloud Messaging (web + Android) | 4 |
+| F9 | Aplikasi Android | Belum pernah di-build | Build APK + uji di perangkat | 4 |
+| F10 | Estimasi tinggi/berat dari foto anak | — | **Dihapus di v0.7**: hasil timbang/ukur posyandu diinput manual | — |
+| F11 | Panggilan suara/video konsultasi | Tersambung palsu setelah 3 detik | Layanan WebRTC (LiveKit/Agora/Daily) | 5 |
+| F12 | Reels bawaan, suka & komentar | Sampul + progres palsu, angka contoh | Video nakes asli + tabel komentar & hitungan suka | 5 |
+| F13 | Konten (artikel, soal kuis, aturan status) | Draf, belum ditinjau nakes | Ditinjau & disahkan nakes; bank soal ≥ 100 | 6 |
+| F15 | Tampilan & alur tenaga kesehatan (desain "GROWELL DASHBOARD TENAKES") | Dashboard sederhana, tanpa jadwal video/telepon | Port `growell_frontend`: dashboard 4 status, filter posyandu, jadwal video/telepon/kontrol (bentrok 30 menit, ubah/batal/selesai), rekomendasi gizi, antrean, ekspor CSV/PDF, status STR "perlu perbaikan" — **selesai v0.7** | 4 |
+| F16 | Foto profil & Pengaturan akun | Tidak ada foto; tab Profil hanya menampilkan data | Foto orang tua/nakes/anak di bucket privat `avatars`, halaman Pengaturan (data diri, kata sandi, pengingat) — **selesai v0.8** | 4 |
+| F14 | Infrastruktur produksi | Supabase gratis (dijeda setelah 7 hari tidak aktif) | Paket Pro / keep-alive, backup, monitoring | 6 |
 
 ---
 
-## Ringkasan
+## 3. Fase 1 — Fondasi rilis
 
-GroWell adalah aplikasi mobile untuk mendampingi pemantauan tumbuh kembang **baduta (anak usia 0–24 bulan)** dan
-mencegah stunting. Aplikasi menghubungkan tiga kelompok pengguna, yaitu orang tua, tenaga kesehatan (nakes), dan remaja
-sebagai calon orang tua, ditambah admin yang memverifikasi STR nakes.
+### F1. Email OTP lewat SMTP sendiri
+**Masalah.** Email bawaan Supabase dibatasi beberapa email per jam dan hanya dikirim ke alamat anggota tim proyek, sehingga OTP lupa password tidak sampai ke pengguna sungguhan.
 
-MVP ditargetkan siap diujicobakan bersama Dinas Kesehatan Kabupaten Natuna paling lambat **16 November 2026**.
-Aplikasi hanya menampilkan **indikator risiko**; keputusan medis tetap pada tenaga kesehatan.
+**Kebutuhan.**
+- OTP 6 digit dikirim ke email pengguna terdaftar dalam < 1 menit.
+- Pengirim memakai nama "GroWell" dan template berbahasa Indonesia (sudah ada: `supabase/templates/recovery.html`).
+- Lokal tetap memakai Mailpit (http://127.0.0.1:54324) tanpa SMTP.
 
----
+**Desain.** Penyedia SMTP transaksional (mis. Resend, Brevo, Mailjet — paket gratis cukup untuk tahap awal) dipasang di Supabase Dashboard → Authentication → Emails → SMTP Settings. Template `config.toml` sudah disiapkan (dikomentari) dengan `env(SMTP_PASS)` agar kata sandi tidak pernah masuk git.
 
-## Latar belakang dan masalah
+**Yang perlu disiapkan tim.** Akun penyedia SMTP + domain/pengirim terverifikasi.
 
-Prevalensi stunting di Indonesia masih **19,8%** (SSGI 2024), atau hampir 1 dari 5 balita. Wawancara dengan orang tua,
-tenaga kesehatan, remaja, dan mahasiswa kesehatan, serta pemetaan kebutuhan bersama Dinas Kesehatan Kabupaten Natuna,
-menghasilkan masalah berikut:
+**Kriteria terima.** Akun baru (bukan anggota tim) menerima OTP di kotak masuk dan bisa mengganti password.
 
-| Kelompok | Masalah |
-| --- | --- |
-| Orang tua baduta | Pemantauan tinggi dan berat badan masih manual dan tidak rutin setiap bulan; informasi gizi di internet sulit dipercaya; literasi digital terbatas; sulit berkonsultasi cepat dengan dokter atau ahli gizi |
-| Tenaga kesehatan dan Dinas Kesehatan | Data tersebar di berbagai sumber pelaporan; wilayah kepulauan Natuna menyulitkan konsolidasi data dan pemantauan status anak secara cepat |
-| Remaja | Belum sadar bahwa pencegahan stunting dimulai sejak masa pra-konsepsi; butuh informasi yang ringan dan praktis |
+### F2. Unggah dokumen STR nakes
+**Kebutuhan.**
+- Saat mendaftar sebagai tenaga kesehatan, pengguna memilih berkas STR (PDF/JPG/PNG, maks. 5 MB).
+- Berkas tersimpan privat; hanya pemilik dan admin yang bisa membukanya.
+- Admin membuka dokumen asli (tautan sementara) sebelum menekan Verifikasi.
+- Nakes yang belum mengunggah bisa mengunggah dari halaman "Menunggu verifikasi".
 
-Akibatnya, risiko stunting sering terlambat terdeteksi dan intervensi ikut terlambat. GroWell menggabungkan pemantauan
-berkala, pencatatan gizi, edukasi, konsultasi daring, dan rekap data status gizi dalam satu aplikasi.
+**Desain.** Bucket privat `str-documents`, jalur `<user_id>/str-<waktu>.<ext>`; kolom `profiles.str_document_path`; kebijakan Storage: unggah hanya ke folder sendiri, baca folder sendiri atau admin; admin membuka lewat *signed URL* 5 menit.
 
----
+**Kriteria terima.** Nakes A tidak bisa membaca STR nakes B; admin bisa; pengguna anonim tidak bisa.
 
-## Tujuan dan indikator keberhasilan
+### F3. Foto makanan & foto anak tersimpan — DIHAPUS di v0.7
+> Keputusan tim (9 Des 2026): pencatatan lewat foto dihapus; data gizi dan tinggi/berat diinput manual. Bucket `photos` dan kolom `photo_path` dibiarkan (tidak dipakai) agar migrasi lama tetap konsisten.
 
-Diambil dari Project Charter final.
+**Kebutuhan.** Foto yang dipakai untuk mencatat makanan/pertumbuhan tersimpan dan bisa dilihat lagi oleh orang tua dan nakes yang memantau.
 
-| No. | Tujuan | Indikator keberhasilan |
-| --- | --- | --- |
-| 1 | Orang tua dapat memantau pertumbuhan baduta setiap bulan | Z-score BB/U, TB/U, BB/TB berselisih ≤ 0,01 dari nilai acuan; peringatan risiko stunting muncul pada 100% pengukuran dengan z-score TB/U < −2 SD; pengingat jadwal terkirim dengan deviasi ≤ 1 menit |
-| 2 | Orang tua dapat mencatat asupan harian anak dan mengetahui pemenuhan kebutuhan kalorinya | Kebutuhan kalori sama dengan tabel AKG (Permenkes No. 28 Tahun 2019); minimal 3 rekomendasi makanan berprotein tinggi setiap permintaan |
-| 3 | Orang tua dapat berkonsultasi daring dengan dokter/ahli gizi terverifikasi | Pesan terkirim ≤ 2 detik; 100% percobaan menjawab oleh akun non-nakes ditolak |
-| 4 | Nakes dan Dinas Kesehatan memiliki rekap status gizi baduta yang terdigitalisasi | Dashboard dengan filter wilayah/posyandu tampil ≤ 5 detik untuk 1.000 data baduta; laporan dapat diekspor ke CSV dan PDF |
-| 5 | Remaja dan orang tua memperoleh edukasi gizi yang terpercaya | Minimal 20 konten (artikel dan video pendek) yang ditinjau tenaga kesehatan dan dikategorikan per peran |
-| 6 | Aplikasi mudah digunakan oleh pengguna dengan literasi digital terbatas | ≥ 70% responden setuju pada prinsip Error Prevention, Consistency and Standards, Help Users Recognize, Diagnose, and Recover from Errors, serta Help and Documentation (baseline 19,0–50,0%) |
-| 7 | MVP siap diujicobakan bersama mitra paling lambat 16 November 2026 | 4 dari 4 test case fungsional lulus; uji coba melibatkan minimal 5 orang tua dan 2 tenaga kesehatan |
+**Desain.** Bucket privat `photos`, jalur `<parent_id>/<child_id>/<food|growth>/<id>.<ext>` (maks. 8 MB, JPG/PNG/WEBP). Kolom `food_entries.photo_path` dan `measurements.photo_path`. Kebijakan: orang tua menulis/membaca folder sendiri; nakes terverifikasi & admin membaca.
 
----
+**Kriteria terima.** Foto muncul kembali setelah aplikasi dimuat ulang; orang tua lain tidak bisa membukanya.
 
-## Pengguna
+### F4. Mode rilis tanpa data demo
+**Kebutuhan.** Build untuk pengguna sungguhan tidak menampilkan kode OTP contoh maupun tombol "Coba tanpa foto (demo)".
 
-| Peran | Siapa | Kebutuhan utama | Akses di aplikasi |
-| --- | --- | --- | --- |
-| Orang tua | Ibu/ayah dengan anak usia < 2 tahun | Memantau pertumbuhan, tahu apakah anak berisiko, pengingat periksa, info gizi terpercaya, konsultasi dengan dokter yang bisa dipilih | Profil anak, pertumbuhan, gizi harian, edukasi, konsultasi |
-| Tenaga kesehatan | Dokter/ahli gizi/bidan dengan STR terverifikasi | Data pemantauan baduta yang terpusat, menjawab konsultasi, antarmuka sederhana | Dashboard baduta, konsultasi, catatan konsultasi, jadwal kontrol |
-| Remaja | Remaja sebagai calon orang tua | Informasi gizi yang ringan dan praktis untuk jadwal yang padat | Edukasi (artikel dan reels) |
-| Admin | Pengelola aplikasi | Memastikan hanya nakes asli yang bisa menjawab konsultasi | Verifikasi STR |
+**Desain.** `--dart-define=GROWELL_DEMO=false` (bawaan `true` untuk demo/kelas). Database produksi dibuat dengan `supabase db push` **tanpa** `--include-seed`. Mode lokal tanpa database selalu demo.
+
+**Kriteria terima.** `flutter build web --dart-define=GROWELL_DEMO=false` tidak memuat tombol/rute demo.
 
 ---
 
-## Lingkup
+## 4. Fase 2 — Kuis multiplayer antar-perangkat (F5)
 
-### Dalam lingkup MVP
-1. Uji coba di Kabupaten Natuna bersama Dinas Kesehatan Kabupaten Natuna.
-2. **Modul Orang Tua** (baduta 0–24 bulan): pencatatan BB dan TB bulanan, z-score dan grafik BB/U, TB/U, BB/TB, peringatan
-   risiko stunting, pengingat jadwal; pencatatan gizi harian dan kebutuhan kalori; edukasi pola asuh dan gizi/MPASI;
-   konsultasi daring beserta rekap konsultasi.
-3. **Modul Tenaga Kesehatan**: dashboard rekap status gizi baduta dengan filter wilayah/posyandu, ekspor laporan CSV/PDF,
-   dan layanan menjawab konsultasi bagi akun dengan STR terverifikasi.
-4. **Modul Remaja**: edukasi gizi dan pencegahan stunting sejak masa pra-konsepsi (artikel dan video pendek).
-5. **Fungsi pendukung**: registrasi, login, pemulihan akun, kontrol akses per peran (orang tua, remaja, nakes, admin), dan
-   verifikasi STR oleh admin.
+**Masalah.** Kuis v0.5 sudah memiliki alur 2/4 pemain, tetapi pemain lain adalah bot, dan skor dikirim sendiri oleh aplikasi (bisa dipalsukan).
 
-### Di luar lingkup MVP
-1. Penegakan diagnosis medis. Aplikasi hanya menampilkan indikator risiko.
-2. Pemantauan anak di atas 24 bulan dan pengguna di luar peran di atas.
-3. Mode offline dengan sinkronisasi otomatis.
-4. **Kuis kesehatan multiplayer real-time** (MR-7), dikembangkan setelah MVP.
-5. Publikasi ke Play Store/App Store dan penggunaan produksi skala kabupaten.
-6. Integrasi atau penyatuan data dengan sistem pelaporan lain seperti e-PPGBM dan SSGI.
-7. **Estimasi pertumbuhan dari foto.** Di prototype masih berupa simulasi, bukan model AI.
-8. **Asisten tanya-jawab berbasis aturan.** Peran konsultasi sudah digantikan konsultasi dengan dokter ber-STR.
+**Kebutuhan fungsional.**
+1. Host (orang tua/remaja) membuat ruang 2 atau 4 pemain → mendapat kode 6 karakter.
+2. Pemain lain bergabung dengan kode dari perangkat lain; lobi menampilkan pemain secara langsung.
+3. Host menekan **Mulai Quiz** saat ruang penuh; semua pemain menerima soal yang sama pada waktu yang sama (ER-7.3).
+4. Jawaban dinilai di server: benar = 500 + bonus kecepatan hingga 500 (ER-7.5); waktu dihitung dari jam server.
+5. Setelah semua menjawab atau waktu habis, semua pemain melihat pembahasan dan papan skor yang sama.
+6. Skor akhir semua pemain disimpan otomatis ke papan skor mingguan oleh server.
+7. Pemain yang keluar tidak menghentikan permainan pemain lain.
+8. Mode **Latihan dengan bot** tetap tersedia (tanpa internet / saat sendirian).
 
-Butir 1–5 berasal dari charter. Butir 6 berasal dari daftar risiko charter. Butir 7 dan 8 adalah keputusan tim untuk fitur
-yang ada di prototype tetapi tidak tercantum di SRS maupun charter.
+**Desain teknis.**
+- Tabel: `quiz_questions` (kunci jawaban, tidak bisa dibaca klien), `quiz_rooms`, `quiz_room_players`, `quiz_answers` (hanya jawaban sendiri yang terbaca).
+- Semua perubahan lewat fungsi RPC `SECURITY DEFINER`: `quiz_create_room`, `quiz_join_room`, `quiz_start`, `quiz_answer`, `quiz_tick`, `quiz_leave_room`.
+- `quiz_tick` idempoten (dikunci `FOR UPDATE`): memindahkan fase *soal → pembahasan → soal berikutnya → selesai* bila waktunya tiba. Semua klien boleh memanggilnya; yang pertama menang.
+- Klien mendengarkan perubahan `quiz_rooms` & `quiz_room_players` lewat Supabase Realtime, dengan polling cadangan 2 detik.
+- Batasan yang diketahui: teks soal & kunci tetap ada di aplikasi (bank soal lokal), sehingga pemain yang membongkar aplikasi bisa mengetahui jawaban; **skor** tetap tidak bisa dipalsukan karena dinilai server.
+
+**Kriteria terima.** Dua browser/perangkat dengan akun berbeda bisa bermain satu ruang sampai selesai; skor keduanya sama di kedua layar dan tercatat di papan skor mingguan.
 
 ---
 
-## Kebutuhan fungsional
+## 5. Fase 3 — AI lewat NanoGPT (F6, F7)
 
-Kode MR dan ER merujuk ke SRS. Kolom **Status v0.3** menggambarkan kondisi repositori saat dokumen ini ditulis.
+**Penyedia.** NanoGPT (subscription tim), API kompatibel OpenAI:
+`POST https://api.nano-gpt.com/api/subscription/v1/chat/completions`. Model bawaan `deepseek/deepseek-v4-flash-latest` (termasuk subscription, mendukung gambar & output JSON); bisa diganti lewat secret `NANOGPT_CHAT_MODEL` / `NANOGPT_VISION_MODEL`.
 
-### Modul Orang Tua — pemantauan pertumbuhan (MR-1)
+**Prinsip keamanan.**
+- Kunci API **hanya** disimpan sebagai secret Edge Function (`NANOGPT_API_KEY`), tidak pernah di aplikasi atau git.
+- Edge Function `ai` mewajibkan login; batas pemakaian per pengguna per hari (chat 40, foto 15) dicatat di tabel `ai_usage`.
+- Data yang dikirim ke AI dibatasi: nama panggilan, usia (bulan), jenis kelamin, status gizi terakhir — tanpa email/NIK.
+- Bila AI tidak tersedia (tanpa internet/kunci/kuota), aplikasi kembali ke jawaban berbasis aturan dan memberi tahu pengguna.
 
-| ID | Kebutuhan | Kriteria penerimaan | Test case | Status v0.3 |
-| --- | --- | --- | --- | --- |
-| ER-1.1 | Menghitung z-score TB/U, BB/U, BB/TB baduta 0–24 bulan | Selisih ≤ 0,01 terhadap tabel acuan (WHO Anthro / Permenkes No. 2 Tahun 2020) | TC-07 | Ada, dengan uji unit |
-| ER-1.2 | Menyimpan riwayat pengukuran dan menampilkan grafik tiga indikator | Grafik tampil ≤ 3 detik untuk hingga 60 data per anak | TC-12 | Ada |
-| ER-1.3 | Peringatan risiko stunting otomatis | Muncul pada 100% data dengan z-score TB/U < −2 SD; tidak muncul tepat di −2 SD | TC-10, TC-11 | Ada |
-| ER-1.4 | Notifikasi pengingat jadwal pemeriksaan | Deviasi ≤ 1 menit dari jadwal, juga saat aplikasi ditutup | TC-13 | Belum; butuh versi Android dan notifikasi lokal/FCM |
-| – | Profil anak, batas usia 0–24 bulan | Profil tersimpan; pengukuran untuk anak > 24 bulan ditolak | TC-06, TC-09 | Ada, dijaga juga oleh trigger database |
+### F6. AI pendamping gizi
+- Menjawab pertanyaan seputar MPASI, ASI, protein hewani, anak susah makan, pertumbuhan, gizi remaja, dengan bahasa Indonesia sederhana, ≤ 120 kata.
+- Wajib menyarankan ke posyandu/puskesmas/dokter untuk tanda bahaya (demam tinggi, diare berdarah, berat turun, tidak mau makan berhari-hari) dan **tidak** memberi diagnosis/dosis obat.
+- Riwayat percakapan (maks. 10 pesan terakhir) dikirim untuk konteks.
 
-### Modul Orang Tua — gizi harian (MR-2)
+### F7. Deteksi gizi dari foto makanan — DIHAPUS di v0.7
+> Aksi `food_photo` di Edge Function `ai` dihapus; yang tersisa hanya asisten chat (F6).
 
-| ID | Kebutuhan | Kriteria penerimaan | Test case | Status v0.3 |
-| --- | --- | --- | --- | --- |
-| ER-2.1 | Mencatat makanan harian dan menampilkan statistik harian serta mingguan | Data tersimpan; statistik protein, karbohidrat, serat ter-update | TC-14 | Ada |
-| ER-2.2 | Minimal 3 rekomendasi makanan berprotein tinggi sesuai usia | ≥ 3 rekomendasi setiap permintaan | TC-16 | Ada |
-| ER-2.3 | Kebutuhan kalori harian sesuai AKG dan persentase pemenuhan | Nilai sama persis dengan tabel AKG | TC-15 | Ada |
+- Foto (dikompres ≤ 1024 px) dikirim ke model vision bersama daftar ID makanan GroWell.
+- Model mengembalikan JSON `{items:[{food_id, grams, confidence}], note}`; server memvalidasi ID dan membatasi porsi 5–500 g.
+- Orang tua **wajib** memeriksa/mengoreksi hasil sebelum disimpan; foto ikut tersimpan (F3).
 
-### Edukasi (MR-3)
-
-| ID | Kebutuhan | Kriteria penerimaan | Test case | Status v0.3 |
-| --- | --- | --- | --- | --- |
-| ER-3.1 | Minimal 20 konten edukasi, dikategorikan per usia/peran, ditinjau nakes | ≥ 20 konten berstatus sudah ditinjau | – | Sebagian; 13 konten berstatus draf, belum ditinjau nakes |
-| ER-3.2 | Halaman konten tampil cepat | ≤ 3 detik pada jaringan 4G | TC-17 | Belum diukur |
-
-### Konsultasi (MR-4)
-
-| ID | Kebutuhan | Kriteria penerimaan | Test case | Status v0.3 |
-| --- | --- | --- | --- | --- |
-| ER-4.1 | Kirim dan terima pesan konsultasi | ≤ 2 detik | TC-20 | Ada (Realtime); waktu belum diukur |
-| ER-4.2 | Jawaban medis hanya dari nakes terverifikasi | 100% percobaan oleh akun non-nakes dan nakes belum terverifikasi ditolak | TC-19 | Ada; dijaga RLS dan diuji pgTAP |
-| ER-4.3 | Daftar dokter dengan profil dan spesialisasi, pemilihan dokter, rekap per dokter | Profil dan spesialisasi tampil; pertanyaan terkirim ke dokter yang dipilih | TC-18 | Sebagian; filter berdasarkan spesialisasi belum ada |
-| – | Catatan konsultasi dan jadwal kontrol oleh nakes | Catatan bisa diunduh sebagai PDF | – | Ada |
-
-### Modul Tenaga Kesehatan (MR-5)
-
-| ID | Kebutuhan | Kriteria penerimaan | Test case | Status v0.3 |
-| --- | --- | --- | --- | --- |
-| ER-5.1 | Dashboard rekap status gizi baduta binaan dengan filter wilayah/posyandu | ≤ 5 detik untuk 1.000 data baduta | TC-21 | Ada; data posyandu masih contoh, belum dibatasi ke posyandu binaan |
-| ER-5.2 | Ekspor laporan data baduta ke CSV dan PDF | Kedua file terunduh dan isinya sesuai dashboard | TC-22 | Sebagian; CSV ada, PDF dashboard belum |
-
-### Akun dan hak akses (MR-6, ER-6.5)
-
-| ID | Kebutuhan | Kriteria penerimaan | Test case | Status v0.3 |
-| --- | --- | --- | --- | --- |
-| ER-6.5 | Login/registrasi, pemulihan akun via OTP, kontrol akses per peran, verifikasi STR nakes, kata sandi ter-hash, HTTPS | Login berhasil dan gagal sesuai skenario; OTP diterima; nakes baru berstatus menunggu verifikasi; remaja tidak melihat menu pemantauan anak dan konsultasi | TC-01 s.d. TC-05 | Ada; unggah dokumen STR masih simulasi |
+### F10. Estimasi tinggi/berat dari foto anak — DIHAPUS di v0.7
+Tidak dijadikan fitur ukur: akurasi dari foto biasa tidak memadai untuk keputusan stunting. Foto tetap bisa disimpan sebagai catatan, dan pengukuran harus diinput manual dari hasil timbang/ukur posyandu.
 
 ---
 
-## Kebutuhan non-fungsional
+## 6. Fase 4 — Push notification & Android (F8, F9)
 
-| ID | Aspek | Target |
-| --- | --- | --- |
-| ER-6.1 | Pesan kesalahan | Menyebut penyebab dan langkah perbaikan; ≥ 70% responden setuju (baseline 19,0%) |
-| ER-6.2 | Pencegahan kesalahan input | Data tidak lengkap/tidak wajar ditolak; ≥ 70% responden setuju (baseline 38,1%) |
-| ER-6.3 | Bantuan dan onboarding | Mudah ditemukan; ≥ 70% responden setuju (baseline 19,0%) |
-| ER-6.4 | Konsistensi tampilan | Tata letak, tombol, dan tema konsisten; ≥ 70% responden setuju (baseline 50,0%) |
-| ER-6.6 | Platform dan kecepatan | Berjalan di Android dan iOS; respons < 3 detik pada operasi umum |
-| – | Keamanan dan privasi data anak | RLS per peran, HTTPS, kata sandi ter-hash, data dikumpulkan seminimal mungkin, persetujuan pengguna saat registrasi |
-| – | Akurasi | Status gizi mengacu pada Permenkes No. 2 Tahun 2020 dan WHO Child Growth Standards |
+### F8. Push notification (FCM)
+**Pemicu notifikasi.**
+| Kejadian | Penerima |
+|---|---|
+| Pesan konsultasi baru | Lawan bicara |
+| Catatan konsultasi / jadwal kontrol baru | Orang tua |
+| Akun nakes diverifikasi admin | Nakes tersebut |
+| Pengingat harian: kontrol besok, belum ukur > 30 hari | Orang tua (dijalankan cron) |
 
-Target ER-6.1 sampai ER-6.4 diukur ulang dengan evaluasi heuristik Nielsen setelah desain baru selesai.
+**Desain.** Tabel `push_tokens` (token per perangkat, RLS milik sendiri). Edge Function `notify` (dipanggil aplikasi setelah aksi; memeriksa bahwa pemanggil memang pengirimnya) dan `reminders` (dipanggil Supabase Cron, dilindungi `CRON_SECRET`). Pengiriman memakai FCM HTTP v1 dengan *service account*. Fitur otomatis nonaktif bila konfigurasi Firebase belum diisi — aplikasi tetap berjalan.
 
----
+**Yang perlu disiapkan tim.** Proyek Firebase (gratis): aplikasi Web + Android, *Web Push certificate (VAPID key)*, dan *service account JSON* (disimpan sebagai secret, bukan di git).
 
-## Platform dan teknologi
-
-| Tahap | Platform |
-| --- | --- |
-| Demo dan presentasi | Flutter web (Chrome), seperti prototype v0.3 |
-| Uji coba bersama mitra | Android (berkas APK, tanpa publikasi ke Play Store). Dibutuhkan agar pengingat jadwal (ER-1.4, TC-13) bisa berjalan saat aplikasi ditutup |
-| Setelah MVP | iOS |
-
-Flutter memakai satu basis kode, sehingga versi Android tidak memerlukan penulisan ulang aplikasi.
-
-| Bagian | Teknologi |
-| --- | --- |
-| Aplikasi | Flutter (Dart), Riverpod, go_router |
-| Grafik dan dokumen | fl_chart, pdf |
-| Backend | Supabase: PostgreSQL + RLS, Auth, Realtime; Storage dan Edge Functions direncanakan |
-| Notifikasi | Notifikasi lokal dan Firebase Cloud Messaging (direncanakan untuk versi Android) |
-| Pengujian | flutter_test (uji unit dan widget), pgTAP untuk RLS |
-| Kolaborasi | Figma, GitHub |
-
-Struktur database dijelaskan di [`DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md).
+### F9. Aplikasi Android
+- Build APK yang terhubung ke Supabase cloud (`flutter build apk --dart-define-from-file=supabase_cloud.json`).
+- Izin: internet, kamera/galeri, notifikasi (Android 13+).
+- Batasan v0.6: unduh CSV/PDF di Android memakai bagikan/clipboard; uji di perangkat fisik.
 
 ---
 
-## Jadwal dan milestone
+## 6c. F16 — Foto profil & Pengaturan (v0.8)
 
-Diambil dari Project Charter final.
+| Bagian | Fungsi | Backend |
+|---|---|---|
+| Foto pengguna | Orang tua, remaja, nakes, admin memasang/menghapus foto (kamera atau galeri, JPG/PNG/WEBP ≤ 3 MB) | Bucket privat `avatars`, jalur `u/<id>/…`, kolom `profiles.avatar_path` |
+| Foto anak | Orang tua memasang foto tiap anak dari beranda atau Pengaturan | Jalur `c/<id anak>/…`, kolom `children.photo_path` |
+| Hak lihat | Foto anak: orang tuanya + nakes terverifikasi + admin. Foto pengguna: yang boleh melihat profilnya (nakes terverifikasi terlihat semua orang; orang tua terlihat nakes & lawan bicara) | RLS Storage + fungsi `can_see_profile`; ditampilkan lewat signed URL 1 jam |
+| Pengaturan | Data diri (nama; tempat praktik untuk nakes), ganti kata sandi (wajib sandi lama, minimal 8 karakter), data anak, pengingat jadwal, privasi, tentang, keluar | `auth.updateUser`, update `profiles` |
 
-| Tahap | Waktu | Status |
-| --- | --- | --- |
-| Riset awal dengan mitra | 11 Mei 2025 | Selesai |
-| Fase 1: riset dan analisis kebutuhan | 1–30 September 2026 | Selesai |
-| Spesifikasi kebutuhan dan perancangan sistem | 1–7 Oktober 2026 | Selesai, kecuali hasil pengujian |
-| Sign-off project charter | 18 Oktober 2026 (mitra dan PM), target 23 Oktober 2026 (dosen) | |
-| Fase 2: desain UI/UX | 8–28 Oktober 2026 | |
-| Fase 3: front-end | 20–31 Oktober 2026 | |
-| Fase 4: back-end | 20 Oktober – 12 November 2026 | Berjalan |
-| Fase 5: integrasi, pengujian, evaluasi bersama mitra | 13–16 November 2026 | |
-| Revisi pasca-evaluasi mitra | 17–30 November 2026 | |
-| Laporan akhir dan presentasi | Desember 2026 | |
+**Kriteria terima.** Foto muncul lagi setelah aplikasi dimuat ulang dan di perangkat lain; orang tua lain tidak bisa membuka foto anak/profil yang bukan haknya (diuji pgTAP + API Storage).
 
 ---
 
-## Rencana pasca-MVP
+## 6b. F15 — Tampilan tenaga kesehatan (v0.7)
 
-| Fitur | Keterangan |
-| --- | --- |
-| Kuis kesehatan multiplayer real-time (MR-7, ER-7.1–7.5) | Room dengan kode 6 karakter untuk 2–30 pemain, soal serentak (selisih ≤ 1 detik), bank soal ≥ 100 soal yang ditinjau nakes, leaderboard mingguan dan lencana. Prototype sudah punya kuis satu pemain melawan bot (bank soal ±40 soal) dan tabel skor/lencana; boleh tetap ditampilkan sebagai kuis latihan, tetapi bukan syarat MVP. Test case TC-23 s.d. TC-26 ditandai pasca-MVP |
-| Versi iOS | Setelah uji coba Android |
-| Unggah foto dan dokumen STR ke Supabase Storage | Menggantikan simulasi unggah STR |
-| Mode offline | Charter menyebutnya sebagai pengembangan lanjutan untuk wilayah dengan internet terbatas |
+Sumber: proyek frontend `growell_frontend` (desain Figma "GROWELL DASHBOARD TENAKES", 33 frame) yang memakai data demo lokal. Di v0.7 tampilannya dipindahkan ke aplikasi utama dan disambungkan ke Supabase.
 
----
+| Bagian | Fungsi | Backend |
+|---|---|---|
+| Navigasi | Dashboard / Konsultasi / Pesan / Menu; sejak v0.8 memakai token v2 (teal, Plus Jakarta Sans) | — |
+| Dashboard | Total anak, Indikasi stunting (TB/U < -2 SD), Perlu perhatian, Sesuai acuan, Belum diukur; filter posyandu; prioritas pemantauan | Dihitung dari z-score WHO pengukuran nyata |
+| Data baduta | Cari nama anak/orang tua, filter status, detail anak, grafik WHO, laporan gizi 7 hari vs AKG | RLS: nakes terverifikasi membaca |
+| Rekomendasi gizi | Nakes menulis; riwayat; tampil di beranda orang tua | Tabel `child_recommendations` |
+| Jadwal | Video call / telepon / kontrol; tanggal-jam; tidak boleh lewat; jeda 30 menit; ubah, batal, selesaikan + catatan | Kolom baru `appointments` + trigger `validate_appointment` |
+| Pesan | Daftar percakapan + cari; nakes boleh memulai percakapan dengan orang tua | Kebijakan insert `consult_threads` untuk nakes |
+| Antrean | Panggilan terjadwal terdekat + pesan orang tua yang menunggu jawaban | Data nyata (bukan contoh) |
+| Ekspor | CSV & PDF mengikuti filter posyandu (web: unduh; Android: bagikan) | — |
+| STR | Status menunggu / perlu perbaikan (catatan admin) / terverifikasi; unggah ulang | Kolom `profiles.str_review_note` |
 
-## Risiko
+## 7. Fase berikutnya (belum dikerjakan)
 
-Diringkas dari Project Charter final.
+- **F11 Panggilan suara/video**: LiveKit/Agora/Daily; token dibuat Edge Function; catat durasi panggilan. Perlu biaya layanan.
+- **F12 Reels & komentar**: hapus konten contoh, tabel `reel_comments`, hitungan suka dari `reel_likes`, thumbnail otomatis.
+- **F13 Konten**: tinjauan nakes untuk artikel, aturan status, dan ≥ 100 soal kuis; pindahkan bank soal ke database agar bisa diperbarui tanpa rilis aplikasi.
+- **F14 Produksi**: Supabase Pro (tidak dijeda, backup harian) atau keep-alive mingguan; domain + hosting web (mis. Vercel/Netlify/Cloudflare Pages); monitoring error (Sentry); kebijakan privasi & persetujuan data anak.
 
-| Risiko | Tingkat | Mitigasi |
-| --- | --- | --- |
-| Kebocoran/penyalahgunaan data kesehatan anak | Tinggi | RLS per peran, HTTPS, kata sandi ter-hash, data seminimal mungkin, persetujuan pengguna |
-| Kesalahan perhitungan z-score | Tinggi | Tabel acuan resmi, uji unit, validasi terhadap WHO Anthro |
-| Perubahan lingkup di tengah proyek | Tinggi | Disetujui PM dan dicatat sebagai revisi charter; fitur baru masuk daftar pasca-MVP |
-| Jadwal antarfase rapat | Tinggi | Front-end paralel dari wireframe; kontrak API disepakati di awal |
-| Belum ada dokter/ahli gizi terverifikasi untuk uji coba | Sedang | Meminta mitra menunjuk 1 dokter dan 1 ahli gizi; akun dokter uji untuk pengujian internal |
-| Keterbatasan internet di wilayah kepulauan | Sedang | Aplikasi dan konten ringan; mode offline sebagai pengembangan lanjutan |
-| Ekspektasi bahwa aplikasi menyatukan data e-PPGBM/SSGI | Sedang | Integrasi dinyatakan di luar lingkup dan dikomunikasikan ke mitra |
-| Proyek Supabase paket gratis dijeda setelah 7 hari tidak aktif | Rendah | Cek status layanan sebelum demo/uji coba |
+## 8. Risiko & mitigasi
 
----
+| Risiko | Mitigasi |
+|---|---|
+| Saran AI keliru secara medis | Prompt sistem ketat, penolakan diagnosis, penafian di layar, rujukan ke nakes, konten ditinjau |
+| Biaya/kuota AI habis | Batas harian per pengguna, model subscription, fallback berbasis aturan |
+| Data anak bocor | RLS di semua tabel & bucket privat, signed URL berumur pendek, minimisasi data ke AI |
+| Proyek Supabase dijeda | Paket Pro atau aktivitas rutin; dokumentasi cara *Restore* |
+| Kecurangan kuis | Penilaian & waktu di server; jawaban orang lain tidak terbaca sebelum pembahasan |
 
-## Asumsi dan ketergantungan
+## 9. Rahasia & konfigurasi (tidak pernah di-commit)
 
-- Mitra bersedia menyediakan waktu koordinasi dan peserta uji coba (minimal 5 orang tua dan 2 tenaga kesehatan).
-- Pengguna memiliki ponsel dan akses internet.
-- Data pengukuran diinput oleh orang tua.
-- Mitra menyediakan daftar posyandu dan wilayah di Kabupaten Natuna untuk filter dashboard.
-- Tenaga kesehatan meninjau konten edukasi sebelum uji coba.
-- Paket gratis layanan cloud cukup untuk tahap pengembangan dan uji coba.
-
----
-
-## Keputusan dan hal yang perlu disamakan
-
-### Keputusan tim untuk PRD ini
-1. **Kuis multiplayer** mengikuti charter: pasca-MVP. Kuis latihan melawan bot boleh tetap ada, tetapi bukan syarat MVP.
-2. **Platform**: web untuk demo, Android (APK) untuk uji coba mitra, iOS setelah MVP.
-3. **Estimasi dari foto** di luar lingkup MVP dan sebaiknya disembunyikan saat uji coba, karena hasil simulasinya tersimpan
-   sebagai data pengukuran dan ikut terhitung di z-score, peringatan, dan dashboard nakes.
-4. **Asisten tanya-jawab** di luar lingkup MVP. Bila tetap ditampilkan, perlu keterangan bahwa isinya informasi umum,
-   bukan saran medis.
-
-### Perbedaan antardokumen yang perlu disamakan
-| Hal | Perbedaan | Usulan |
-| --- | --- | --- |
-| Kuis multiplayer | SRS mencantumkan MR-7 dan ER-7.x; `testcase.md` memuat TC-23 s.d. TC-26; charter menaruhnya di luar lingkup | Beri catatan "pasca-MVP" di SRS dan `testcase.md` |
-| Platform | SRS dan charter: Android dan iOS; prototype: web | Ikuti tabel di bagian [Platform dan teknologi](#platform-dan-teknologi) |
-| Lingkar kepala | Laporan progress menyebut lingkar kepala; SRS, charter, dan database hanya BB dan TB | Ikuti SRS dan charter |
-| Edukasi remaja | Laporan progress menyebut kesehatan reproduksi; charter hanya edukasi gizi dan pencegahan stunting | Ikuti charter |
-| Teknologi | SRS menyebut drift (cache lokal) dan notifikasi lokal; keduanya belum dipakai di prototype | Tentukan saat membuat versi Android |
-
-### Pertanyaan terbuka
-1. Daftar posyandu dan wilayah Natuna yang akan dipakai untuk uji coba (data di database masih contoh dari Jakarta).
-2. Apakah dashboard nakes dibatasi ke posyandu binaan masing-masing nakes? Bila ya, database perlu tabel penghubung
-   nakes–posyandu.
-3. Siapa dokter dan ahli gizi dari mitra yang akan memakai akun nakes saat uji coba?
-4. Siapa tenaga kesehatan yang meninjau konten edukasi, dan kapan?
+| Nama | Tempat | Untuk |
+|---|---|---|
+| `NANOGPT_API_KEY` | `supabase/functions/.env` (lokal), `supabase secrets set` (cloud) | F6, F7 |
+| `FIREBASE_SERVICE_ACCOUNT` | secret Edge Function | F8 |
+| `CRON_SECRET` | secret Edge Function + header cron | F8 pengingat |
+| `SMTP_PASS` | Dashboard Supabase / env | F1 |
+| Firebase web config + VAPID | `firebase.json` (lokal, gitignored) → dart-define | F8 |
+| Password DB | `supabase/.cloud-secrets` | admin |
