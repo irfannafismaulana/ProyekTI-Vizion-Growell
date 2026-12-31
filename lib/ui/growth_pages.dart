@@ -228,13 +228,19 @@ const heightRange = (40.0, 120.0);
 const weightRange = (1.0, 30.0);
 
 /// Input manual tinggi & berat dari tombol +: form → ringkasan "Data Berhasil Disimpan!".
-void showMeasurementDialog(BuildContext context, Child child) {
-  showBlueDialog<void>(context, title: 'Catat Pertumbuhan Anak', builder: (c) => _MeasurementFlow(child: child, outer: context));
+/// [editing] diisi = memperbaiki pengukuran lama dari riwayat.
+void showMeasurementDialog(BuildContext context, Child child, {Measurement? editing}) {
+  showBlueDialog<void>(
+    context,
+    title: editing == null ? 'Catat Pertumbuhan Anak' : 'Perbaiki Pengukuran',
+    builder: (c) => _MeasurementFlow(child: child, outer: context, editing: editing),
+  );
 }
 
 class _MeasurementFlow extends ConsumerStatefulWidget {
-  const _MeasurementFlow({required this.child, required this.outer});
+  const _MeasurementFlow({required this.child, required this.outer, this.editing});
   final Child child;
+  final Measurement? editing;
 
   /// Context halaman di belakang dialog (untuk navigasi "Lihat Detail").
   final BuildContext outer;
@@ -247,7 +253,23 @@ class _MeasurementFlowState extends ConsumerState<_MeasurementFlow> {
   final _h = TextEditingController();
   final _w = TextEditingController();
   Measurement? _saved;
+
+  /// Pengukuran yang sedang diperbaiki; data lamanya baru diganti saat disimpan.
+  Measurement? _editing;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.editing case final m?) _fill(m);
+  }
+
+  void _fill(Measurement m) {
+    _editing = m;
+    _date = m.date;
+    _h.text = fmtNum(m.heightCm);
+    _w.text = fmtNum(m.weightKg);
+  }
 
   @override
   void dispose() {
@@ -266,9 +288,13 @@ class _MeasurementFlowState extends ConsumerState<_MeasurementFlow> {
     if (h == null || w == null) return;
     final notifier = ref.read(measurementsProvider.notifier);
     try {
-      final m = notifier.add(child: widget.child, date: _date, weightKg: w, heightCm: h);
+      final old = _editing;
+      final m = old == null
+          ? notifier.add(child: widget.child, date: _date, weightKg: w, heightCm: h)
+          : notifier.replace(old: old, child: widget.child, date: _date, weightKg: w, heightCm: h);
       setState(() {
         _saved = m;
+        _editing = null;
         _error = null;
       });
     } on RangeError {
@@ -278,17 +304,12 @@ class _MeasurementFlowState extends ConsumerState<_MeasurementFlow> {
     }
   }
 
-  /// "Ubah Data": hapus hasil tadi lalu kembali ke form dengan isian yang sama.
-  void _edit() {
-    final m = _saved!;
-    ref.read(measurementsProvider.notifier).remove(m.id);
-    setState(() {
-      _saved = null;
-      _date = m.date;
-      _h.text = fmtNum(m.heightCm);
-      _w.text = fmtNum(m.weightKg);
-    });
-  }
+  /// "Ubah Data": kembali ke form dengan isian yang sama. Data tersimpan tidak dihapus,
+  /// jadi menutup dialog di sini tidak menghilangkan pengukuran.
+  void _edit() => setState(() {
+        _fill(_saved!);
+        _saved = null;
+      });
 
   InputDecoration _dec(String hint, String suffix, String helper, String? error) => InputDecoration(
         hintText: hint,
@@ -330,7 +351,7 @@ class _MeasurementFlowState extends ConsumerState<_MeasurementFlow> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text.rich(
           TextSpan(children: [
-            const TextSpan(text: 'Masukkan hasil pengukuran terbaru\n'),
+            TextSpan(text: _editing == null ? 'Masukkan hasil pengukuran terbaru\n' : 'Perbaiki hasil pengukuran\n'),
             TextSpan(text: '${widget.child.name} secara manual', style: const TextStyle(fontWeight: FontWeight.w700)),
           ]),
           textAlign: TextAlign.center,

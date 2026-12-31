@@ -1,4 +1,4 @@
-# Menjalankan Growell v0.9.1.
+# Menjalankan Growell v0.9.3.
 # Pakai: powershell -ExecutionPolicy Bypass -File demo.ps1            (Supabase lokal, data tetap)
 #        powershell -ExecutionPolicy Bypass -File demo.ps1 -Reset     (Supabase lokal, kembalikan data contoh)
 #        powershell -ExecutionPolicy Bypass -File demo.ps1 -Cloud     (Supabase online, tanpa Docker)

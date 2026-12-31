@@ -11,9 +11,11 @@ import '../data/seed.dart';
 import '../models.dart';
 import '../util/files.dart';
 import 'backend.dart';
+import 'offline.dart';
 import 'push.dart';
 
-export 'backend.dart' show backendProvider, syncErrorProvider, pushMessageProvider, describeBackendError;
+export 'offline.dart' show offlineStatusProvider;
+export 'backend.dart' show backendProvider, syncErrorProvider, pushMessageProvider, pushRouteProvider, describeBackendError;
 
 /// Dua mode data:
 /// - lokal (tanpa konfigurasi Supabase, dipakai uji otomatis): data contoh di memori;
@@ -180,6 +182,14 @@ class UsersNotifier extends Notifier<List<AppUser>> {
     syncToBackend(ref, (b) => b.verifyHealthWorker(userId), rollback: () => state = before);
   }
 
+  /// Admin mencabut verifikasi nakes, mis. STR kedaluwarsa (v0.9.3).
+  Future<void> revokeVerification({required AppUser actor, required String userId, required String note}) async {
+    if (actor.role != Role.admin) throw AccessDenied('Hanya admin yang dapat mencabut verifikasi.');
+    if (note.trim().isEmpty) throw ArgumentError('Isi alasan pencabutan agar nakes tahu yang perlu diperbaiki.');
+    await ref.read(backendProvider)?.revokeVerification(userId, note.trim());
+    state = [for (final x in state) x.id == userId ? x.copyWith(verified: false, strReviewNote: note.trim()) : x];
+  }
+
   /// Admin meminta perbaikan dokumen STR (status "Perlu perbaikan" di halaman nakes).
   void requestStrRevision({required AppUser actor, required String userId, required String note}) {
     if (actor.role != Role.admin) throw AccessDenied('Hanya admin yang dapat meminta perbaikan dokumen STR.');
@@ -206,6 +216,7 @@ class SessionNotifier extends Notifier<String?> {
   String? build() => null;
 
   SupabaseBackend? get _b => ref.read(backendProvider);
+  void Function()? _offlineListener;
 
   /// Mengembalikan pesan kesalahan, atau null bila berhasil.
   Future<String?> login(String email, String password) async {
@@ -221,6 +232,7 @@ class SessionNotifier extends Notifier<String?> {
       await _enter(b);
       return null;
     } on AuthException catch (e) {
+      if (isNetworkError(e)) return describeBackendError(e);
       return e.code == 'invalid_credentials' || e.statusCode == '400' ? _wrongLogin : e.message;
     } catch (e) {
       return describeBackendError(e);
@@ -228,6 +240,11 @@ class SessionNotifier extends Notifier<String?> {
   }
 
   Future<void> _enter(SupabaseBackend b) async {
+    final offline = b.offline.status;
+    void report() => ref.read(offlineStatusProvider.notifier).set(offline.value);
+    offline
+      ..removeListener(_offlineListener ?? report)
+      ..addListener(_offlineListener = report);
     await b.loadAll(ref.read);
     state = b.userId;
     b.subscribe(ref.read);
@@ -235,7 +252,21 @@ class SessionNotifier extends Notifier<String?> {
     unawaited(PushService.instance.register(
       b.client,
       onForeground: (title, body, route) => ref.read(pushMessageProvider.notifier).show(title, body, route),
+      onOpen: (route, {required coldStart}) => unawaited(_openFromPush(b, route, coldStart: coldStart)),
     ));
+  }
+
+  /// Notifikasi diketuk. Selama aplikasi di latar belakang, perubahan realtime bisa terlewat,
+  /// jadi data dimuat ulang dulu (paling lama 3 detik) agar pesan barunya langsung terlihat.
+  Future<void> _openFromPush(SupabaseBackend b, String route, {required bool coldStart}) async {
+    if (!coldStart) {
+      try {
+        await b.loadAll(ref.read).timeout(const Duration(seconds: 3));
+      } catch (_) {
+        // Jaringan lambat/putus: tetap buka halamannya dengan data yang ada.
+      }
+    }
+    ref.read(pushRouteProvider.notifier).open(route);
   }
 
   /// Lanjutkan sesi tersimpan di browser (mode database) saat aplikasi dibuka ulang.
@@ -245,7 +276,8 @@ class SessionNotifier extends Notifier<String?> {
     try {
       await _enter(b);
     } catch (_) {
-      await b.signOut();
+      // Tanpa internet dan belum ada salinan data: sesi dipertahankan, cukup buka lagi saat tersambung.
+      if (!b.offline.status.value.offline) await b.signOut();
     }
   }
 
@@ -270,6 +302,7 @@ class SessionNotifier extends Notifier<String?> {
   }
 
   /// Registrasi: lokal langsung masuk; database lewat Supabase Auth (profil dibuat trigger).
+  /// Hanya dipanggil setelah persetujuan dicentang di formulir.
   Future<String?> register({
     required String name,
     required String email,
@@ -296,6 +329,11 @@ class SessionNotifier extends Notifier<String?> {
         'title': ?title,
       });
       if (!signedIn) return 'Akun dibuat. Periksa email untuk konfirmasi, lalu masuk dan unggah dokumen STR.';
+      // Persetujuan dicatat sebelum masuk: begitu masuk, halaman daftar langsung tertutup.
+      // Bila gagal, halaman Persetujuan akan meminta ulang.
+      try {
+        await b.recordConsent(consentVersion);
+      } catch (_) {}
       await _enter(b);
       if (strFile != null) {
         final users = ref.read(usersProvider.notifier);
@@ -405,7 +443,7 @@ class ChildrenNotifier extends Notifier<List<Child>> {
       sex: sex,
       birthDate: birthDate,
       posyandu: posyandu,
-      region: regionOfPosyandu[posyandu] ?? '-',
+      region: ref.read(posyanduProvider)[posyandu] ?? '-',
     );
     state = [...state, c];
     syncToBackend(ref, (b) => b.insertChild(c), rollback: () => state = state.where((x) => x.id != c.id).toList());
@@ -413,6 +451,49 @@ class ChildrenNotifier extends Notifier<List<Child>> {
   }
 
   Child byId(String id) => state.firstWhere((c) => c.id == id);
+
+  /// Perbaiki data anak (v0.9.3). Status semua pengukuran dihitung ulang karena
+  /// tanggal lahir dan jenis kelamin menentukan z-score.
+  Future<void> edit({
+    required AppUser me,
+    required String childId,
+    required String name,
+    required Sex sex,
+    required DateTime birthDate,
+    required String posyandu,
+  }) async {
+    final old = byId(childId);
+    if (old.parentId != me.id) throw AccessDenied('Hanya orang tua anak ini yang dapat mengubah datanya.');
+    if (name.trim().isEmpty) throw ArgumentError('Nama anak wajib diisi.');
+    final c = old.copyWith(
+      name: name.trim(),
+      sex: sex,
+      birthDate: DateTime(birthDate.year, birthDate.month, birthDate.day),
+      posyandu: posyandu,
+      region: ref.read(posyanduProvider)[posyandu] ?? '-',
+    );
+    final measurements = ref.read(measurementsProvider.notifier);
+    final recalculated = measurements.recalculate(c); // melempar ArgumentError bila tanggal lahir tidak cocok
+    await ref.read(backendProvider)?.updateChild(c);
+    state = [for (final x in state) x.id == childId ? c : x];
+    measurements.replaceAll(recalculated);
+  }
+
+  /// Hapus satu anak beserta semua datanya. Menunggu server dulu karena tidak bisa dibatalkan.
+  Future<void> remove({required AppUser me, required String childId}) async {
+    final c = byId(childId);
+    if (c.parentId != me.id) throw AccessDenied('Hanya orang tua anak ini yang dapat menghapus datanya.');
+    final b = ref.read(backendProvider);
+    await b?.deleteChild(childId);
+    final photo = c.photoPath;
+    if (b != null && photo != null) unawaited(b.removePhoto(photo).catchError((Object _) {}));
+    ref.read(measurementsProvider.notifier).dropChild(childId);
+    ref.read(foodLogProvider.notifier).dropChild(childId);
+    ref.read(appointmentsProvider.notifier).dropChild(childId);
+    ref.read(recommendationsProvider.notifier).dropChild(childId);
+    ref.read(consultNotesProvider.notifier).dropChild(childId);
+    state = state.where((x) => x.id != childId).toList();
+  }
 
   /// Orang tua mengganti foto anaknya sendiri; [file] null = hapus foto.
   Future<void> setPhoto({required AppUser me, required String childId, PickedBytes? file}) async {
@@ -426,6 +507,28 @@ class ChildrenNotifier extends Notifier<List<Child>> {
     if (b != null && old != null && old != path) unawaited(b.removePhoto(old).catchError((Object _) {}));
   }
 }
+
+// ---------------------------------------------------------------- Posyandu (v0.9.3)
+/// Nama posyandu → wilayah. Bawaan dari data contoh; mode database memuat tabel `posyandu`.
+class PosyanduNotifier extends Notifier<Map<String, String>> {
+  @override
+  Map<String, String> build() => regionOfPosyandu;
+  void replaceAll(Map<String, String> m) => state = m;
+
+  /// Admin menambah posyandu baru, atau mengganti wilayah posyandu yang sudah ada.
+  Future<void> save({required AppUser actor, required String name, required String region}) async {
+    if (actor.role != Role.admin) throw AccessDenied('Hanya admin yang dapat mengelola posyandu.');
+    final n = name.trim(), r = region.trim();
+    if (n.length < 3 || r.length < 3) throw ArgumentError('Nama posyandu dan wilayah minimal 3 karakter.');
+    if (n.length > 80 || r.length > 80) throw ArgumentError('Nama posyandu dan wilayah maksimal 80 karakter.');
+    final b = ref.read(backendProvider);
+    state.containsKey(n) ? await b?.updatePosyandu(n, r) : await b?.addPosyandu(n, r);
+    state = {...state, n: r};
+    b?.regions = state;
+  }
+}
+
+final posyanduProvider = NotifierProvider<PosyanduNotifier, Map<String, String>>(PosyanduNotifier.new);
 
 // ---------------------------------------------------------------- Foto profil (v0.8)
 /// Berkas foto mode lokal (tanpa Supabase), disimpan di memori per jalur.
@@ -452,6 +555,12 @@ Future<String?> savePhoto(Ref ref, {required String folder, PickedBytes? file, S
   }
   return b.uploadPhoto(folder: folder, bytes: file.bytes, mime: mime, extension: ext);
 }
+
+/// Foto chat (bucket `chat-photos`); null di mode lokal (dibaca dari [localPhotosProvider]).
+final chatPhotoUrlProvider = FutureProvider.family<String?, String>((ref, path) async {
+  final b = ref.read(backendProvider);
+  return b?.signedUrl(SupabaseBackend.chatBucket, path, seconds: 3600);
+});
 
 /// Sumber gambar untuk jalur foto: memori (mode lokal) atau signed URL (Supabase, berlaku 1 jam).
 final photoUrlProvider = FutureProvider.family<String?, String>((ref, path) async {
@@ -500,6 +609,58 @@ class MeasurementsNotifier extends Notifier<List<Measurement>> {
     String source = 'manual',
     String? photoPath,
   }) {
+    final m = _validated(child: child, date: date, weightKg: weightKg, heightCm: heightCm, photoPath: photoPath);
+    state = [...state, m];
+    syncToBackend(ref, (b) => b.insertMeasurement(m, source: source), rollback: () => state = state.where((x) => x.id != m.id).toList());
+    return m;
+  }
+
+  /// Perbaiki pengukuran [old] (v0.9.3). Data baru disimpan dulu, baru yang lama dihapus,
+  /// sehingga koneksi yang putus di tengah tidak menghilangkan data.
+  Measurement replace({
+    required Measurement old,
+    required Child child,
+    required DateTime date,
+    required double weightKg,
+    required double heightCm,
+  }) {
+    final m = _validated(child: child, date: date, weightKg: weightKg, heightCm: heightCm, photoPath: old.photoPath);
+    final before = state;
+    state = [for (final x in state) x.id == old.id ? m : x];
+    syncToBackend(ref, (b) async {
+      await b.insertMeasurement(m, source: 'manual', queue: false);
+      await b.deleteMeasurement(old.id);
+    }, rollback: () => state = before);
+    return m;
+  }
+
+  /// Semua pengukuran dengan status anak [c] dihitung ulang memakai tanggal lahir & jenis kelamin barunya.
+  List<Measurement> recalculate(Child c) => [
+        for (final m in state)
+          if (m.childId != c.id) m else _recalculated(c, m),
+      ];
+
+  Measurement _recalculated(Child c, Measurement m) {
+    if (m.date.isBefore(c.birthDate)) {
+      throw ArgumentError('Ada pengukuran tanggal ${ymd(m.date)}, sebelum tanggal lahir yang baru. Perbaiki atau hapus pengukuran itu dulu.');
+    }
+    if (c.ageDaysAt(m.date) > maxAgeDays) {
+      throw ArgumentError('Dengan tanggal lahir ini, pengukuran ${ymd(m.date)} berada di luar usia 0–24 bulan. Periksa kembali tanggal lahirnya.');
+    }
+    return Measurement(
+      id: m.id,
+      childId: m.childId,
+      date: m.date,
+      weightKg: m.weightKg,
+      heightCm: m.heightCm,
+      result: assess(sex: c.sex, birthDate: c.birthDate, measuredAt: m.date, weightKg: m.weightKg, heightCm: m.heightCm),
+      photoPath: m.photoPath,
+    );
+  }
+
+  void dropChild(String childId) => state = state.where((m) => m.childId != childId).toList();
+
+  Measurement _validated({required Child child, required DateTime date, required double weightKg, required double heightCm, String? photoPath}) {
     final day = DateTime(date.year, date.month, date.day);
     final today = DateTime.now();
     if (day.isAfter(DateTime(today.year, today.month, today.day))) {
@@ -514,13 +675,10 @@ class MeasurementsNotifier extends Notifier<List<Measurement>> {
     if (heightCm < 40 || heightCm > 120) {
       throw ArgumentError('Panjang/tinggi badan $heightCm cm tidak wajar untuk baduta. Isi dalam sentimeter, contoh 72,5.');
     }
-    final m = _make(child, day, weightKg, heightCm, photoPath: photoPath); // dapat melempar RangeError (umur > 24 bulan)
-    state = [...state, m];
-    syncToBackend(ref, (b) => b.insertMeasurement(m, source: source), rollback: () => state = state.where((x) => x.id != m.id).toList());
-    return m;
+    return _make(child, day, weightKg, heightCm, photoPath: photoPath); // dapat melempar RangeError (umur > 24 bulan)
   }
 
-  /// Hapus pengukuran (mis. "Ubah Data" setelah salah ketik); RLS hanya mengizinkan orang tua pemilik anak.
+  /// Hapus pengukuran yang salah catat; RLS hanya mengizinkan orang tua pemilik anak.
   void remove(String id) {
     final before = state;
     state = state.where((m) => m.id != id).toList();
@@ -579,6 +737,7 @@ class FoodLogNotifier extends Notifier<List<FoodEntry>> {
   }
 
   void replaceAll(List<FoodEntry> entries) => state = entries;
+  void dropChild(String childId) => state = state.where((e) => e.childId != childId).toList();
 
   /// Simpan beberapa makanan sekaligus (hasil foto makanan yang sudah dikoreksi).
   void addAll(List<FoodEntry> entries) {
@@ -611,11 +770,11 @@ class ConsultNotifier extends Notifier<List<ConsultThread>> {
     if (_remote(ref)) return [];
     final now = DateTime.now();
     return [
-      ConsultThread(id: 't_seed', parentId: 'u_rani', doctorId: 'u_sarah', messages: [
+      ConsultThread(id: 't_seed', parentId: 'u_rani', doctorId: 'u_sarah', parentReadAt: now, doctorReadAt: now, messages: [
         Message(senderId: 'u_rani', text: 'Dok, panjang badan Abiyu naiknya sedikit sekali dua bulan ini. Apa perlu khawatir?', time: now.subtract(const Duration(days: 8, hours: 3))),
         Message(senderId: 'u_sarah', text: 'Bu, mohon datang ke Puskesmas untuk pengukuran ulang. Sementara itu catat MPASI Abiyu di menu Gizi Harian ya.', time: now.subtract(const Duration(days: 8, hours: 1))),
       ]),
-      ConsultThread(id: 't_irfan', parentId: 'u_rani', doctorId: 'u_irfan', messages: [
+      ConsultThread(id: 't_irfan', parentId: 'u_rani', doctorId: 'u_irfan', parentReadAt: now, doctorReadAt: now, messages: [
         Message(senderId: 'u_irfan', text: 'Halo, ada yang bisa saya bantu?', time: now.subtract(const Duration(hours: 20))),
         Message(senderId: 'u_rani', text: 'Halo dok, saya ingin konsultasi.', time: now.subtract(const Duration(hours: 19, minutes: 58))),
         Message(senderId: 'u_irfan', text: 'Silakan, keluhan apa yang ingin disampaikan?', time: now.subtract(const Duration(hours: 19, minutes: 55))),
@@ -668,20 +827,70 @@ class ConsultNotifier extends Notifier<List<ConsultThread>> {
   /// hanya tenaga kesehatan terverifikasi yang ditunjuk yang boleh menjawab.
   /// Aturan yang sama ditegakkan RLS di database.
   void send({required AppUser sender, required String threadId, required String text}) {
-    final t = state.firstWhere((x) => x.id == threadId);
+    _checkSender(sender, threadId);
     if (text.trim().isEmpty) throw ArgumentError('Pesan masih kosong. Tulis pertanyaan atau jawaban terlebih dahulu.');
+    _append(threadId, Message(id: newId('m'), senderId: sender.id, text: text.trim(), time: DateTime.now()));
+  }
+
+  /// Kirim foto (v0.9.3), mis. foto kondisi anak atau buku KIA. Menunggu unggahan selesai.
+  Future<void> sendPhoto({required AppUser sender, required String threadId, required PickedBytes file}) async {
+    _checkSender(sender, threadId);
+    final err = validatePhoto(file);
+    if (err != null) throw ArgumentError(err);
+    final mime = mimeOfImage(file.name) ?? file.mime;
+    final ext = switch (mime) { 'image/png' => 'png', 'image/webp' => 'webp', _ => 'jpg' };
+    final b = ref.read(backendProvider);
+    final String path;
+    if (b == null) {
+      path = '$threadId/${sender.id}/${DateTime.now().microsecondsSinceEpoch}.$ext';
+      ref.read(localPhotosProvider.notifier).put(path, file.bytes);
+    } else {
+      path = await b.uploadChatPhoto(threadId: threadId, bytes: file.bytes, mime: mime, extension: ext);
+    }
+    _append(threadId, Message(id: newId('m'), senderId: sender.id, text: 'Foto', time: DateTime.now(), imagePath: path));
+  }
+
+  /// Hapus pesan sendiri untuk kedua pihak (v0.9.3).
+  Future<void> deleteMessage({required AppUser me, required String threadId, required Message message}) async {
+    if (message.senderId != me.id) throw AccessDenied('Hanya pengirim yang dapat menghapus pesannya.');
+    await ref.read(backendProvider)?.deleteMessage(message);
+    final gone = Message(id: message.id, senderId: message.senderId, text: 'Pesan ini telah dihapus', time: message.time, deleted: true);
+    state = [
+      for (final t in state)
+        t.id == threadId ? t.copyWith(messages: [for (final m in t.messages) m.id == message.id && m.time == message.time ? gone : m]) : t,
+    ];
+  }
+
+  /// Percakapan sedang dibuka [me]: semua pesan lawan bicara dianggap terbaca.
+  void markRead({required AppUser me, required String threadId}) {
+    final t = state.where((x) => x.id == threadId).firstOrNull;
+    if (t == null || t.unreadFor(me.id) == 0) return;
+    // Jam perangkat bisa tertinggal dari jam server: pakai waktu pesan terakhir bila lebih baru.
+    final now = DateTime.now();
+    final at = t.messages.last.time.isAfter(now) ? t.messages.last.time : now;
+    state = [
+      for (final x in state)
+        x.id == threadId ? (me.id == x.parentId ? x.copyWith(parentReadAt: at) : x.copyWith(doctorReadAt: at)) : x,
+    ];
+    syncToBackend(ref, (b) => b.markThreadRead(threadId));
+  }
+
+  void _checkSender(AppUser sender, String threadId) {
+    final t = state.firstWhere((x) => x.id == threadId);
     final isAsker = sender.role == Role.parent && sender.id == t.parentId;
     final isAnswerer = sender.isVerifiedHealth && sender.id == t.doctorId;
     if (!isAsker && !isAnswerer) {
       throw AccessDenied('Akses tidak diizinkan: hanya tenaga kesehatan terverifikasi yang dapat memberi jawaban medis.');
     }
-    final msg = Message(senderId: sender.id, text: text.trim(), time: DateTime.now());
+  }
+
+  void _append(String threadId, Message msg) {
     state = [for (final x in state) x.id == threadId ? x.withMessage(msg) : x];
-    syncToBackend(ref, (b) => b.insertMessage(threadId, msg.text), rollback: () {
+    syncToBackend(ref, (b) => b.insertMessage(threadId, msg), rollback: () {
       state = [
         for (final x in state)
           x.id == threadId
-              ? ConsultThread(id: x.id, parentId: x.parentId, doctorId: x.doctorId, messages: x.messages.where((m) => !identical(m, msg)).toList())
+              ? x.copyWith(messages: x.messages.where((m) => !identical(m, msg)).toList())
               : x,
       ];
     });
@@ -801,6 +1010,7 @@ class ConsultNotesNotifier extends Notifier<List<ConsultNote>> {
   }
 
   void replaceAll(List<ConsultNote> notes) => state = notes;
+  void dropChild(String childId) => state = state.where((n) => n.childId != childId).toList();
 
   /// Hanya nakes terverifikasi yang menangani percakapan yang boleh menulis catatan (ER-4.2).
   ConsultNote add({
@@ -868,6 +1078,7 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
   }
 
   void replaceAll(List<Appointment> list) => state = list;
+  void dropChild(String childId) => state = state.where((a) => a.childId != childId).toList();
 
   Appointment byId(String id) => state.firstWhere((a) => a.id == id);
 
@@ -962,6 +1173,7 @@ class RecommendationsNotifier extends Notifier<List<Recommendation>> {
   }
 
   void replaceAll(List<Recommendation> list) => state = list;
+  void dropChild(String childId) => state = state.where((r) => r.childId != childId).toList();
 
   Recommendation add({required AppUser actor, required String childId, required String body}) {
     if (!actor.isVerifiedHealth) throw AccessDenied('Hanya tenaga kesehatan terverifikasi yang dapat menulis rekomendasi.');
@@ -1051,6 +1263,45 @@ class ReelCommentsNotifier extends Notifier<Map<String, List<ReelComment>>> {
 }
 
 final reelCommentsProvider = NotifierProvider<ReelCommentsNotifier, Map<String, List<ReelComment>>>(ReelCommentsNotifier.new);
+
+/// Laporan komentar (v0.9.3): pengguna melapor, admin meninjau.
+class ReportedCommentsNotifier extends AsyncNotifier<List<ReportedComment>> {
+  /// Mode lokal: laporan disimpan di memori (id komentar → pelapor → alasan).
+  final _local = <String, (ReelComment, Map<String, ReportReason>)>{};
+
+  @override
+  Future<List<ReportedComment>> build() async {
+    if (ref.watch(currentUserProvider)?.role != Role.admin) return const [];
+    final b = ref.read(backendProvider);
+    if (b != null) return b.reportedComments();
+    return [for (final (c, r) in _local.values) ReportedComment(comment: c, reasons: r.values.toList())];
+  }
+
+  Future<void> report({required AppUser me, required ReelComment c, required ReportReason reason}) async {
+    if (c.userId == me.id) throw ArgumentError('Ini komentar Anda sendiri. Hapus saja bila perlu.');
+    final b = ref.read(backendProvider);
+    if (b != null) return b.reportComment(c.id, reason);
+    final (_, reports) = _local.putIfAbsent(c.id, () => (c, {}));
+    if (reports.containsKey(me.id)) throw ArgumentError('Komentar ini sudah Anda laporkan.');
+    reports[me.id] = reason;
+    ref.invalidateSelf();
+  }
+
+  /// Admin menghapus komentarnya, atau menutup laporan dan membiarkan komentar tampil.
+  Future<void> resolve({required AppUser me, required ReportedComment report, required bool deleteComment}) async {
+    if (me.role != Role.admin) throw AccessDenied('Hanya admin yang dapat meninjau laporan.');
+    if (deleteComment) {
+      await ref.read(reelCommentsProvider.notifier).remove(me: me, c: report.comment);
+    } else {
+      await ref.read(backendProvider)?.dismissReports(report.comment.id);
+    }
+    _local.remove(report.comment.id);
+    ref.invalidateSelf();
+    await future;
+  }
+}
+
+final reportedCommentsProvider = AsyncNotifierProvider<ReportedCommentsNotifier, List<ReportedComment>>(ReportedCommentsNotifier.new);
 
 final likesProvider = NotifierProvider<LikesNotifier, Set<String>>(LikesNotifier.new);
 
@@ -1153,5 +1404,7 @@ void _resetUserData(Ref ref) {
     ..invalidate(bookmarksProvider)
     ..invalidate(likesProvider)
     ..invalidate(eduVideosProvider)
-    ..invalidate(selectedChildProvider);
+    ..invalidate(selectedChildProvider)
+    ..invalidate(posyanduProvider)
+    ..invalidate(reportedCommentsProvider);
 }

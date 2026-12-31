@@ -32,7 +32,8 @@ void main() {
 
   group('F5 kuis live: kunci jawaban server', () {
     test('quiz_questions di migrasi sama persis dengan bank soal aplikasi', () {
-      final sql = File('supabase/migrations/20261123000002_kuis_live.sql').readAsStringSync();
+      final files = Directory('supabase/migrations').listSync().whereType<File>().where((f) => f.path.endsWith('.sql'));
+      final sql = files.map((f) => f.readAsStringSync()).join('\n');
       final rows = RegExp(r"\('(\w+)', '(\w+)', '(\w+)', (\d)\)").allMatches(sql).toList();
       final server = {for (final m in rows) m.group(1)!: (m.group(2)!, m.group(3)!, int.parse(m.group(4)!))};
       expect(server.length, quizBank.length, reason: 'setiap soal aplikasi harus punya kunci di server');

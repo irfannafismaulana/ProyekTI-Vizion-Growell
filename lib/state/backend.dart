@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/zscore.dart';
 import '../data/seed.dart';
 import '../models.dart';
+import 'offline.dart';
 import 'providers.dart';
 
 /// Pembaca provider generik; bisa `ref.read` (Notifier) atau `container.read`.
@@ -37,8 +38,19 @@ class PushMessageNotifier extends Notifier<PushMessage?> {
 
 final pushMessageProvider = NotifierProvider<PushMessageNotifier, PushMessage?>(PushMessageNotifier.new);
 
+/// Halaman yang harus dibuka karena notifikasi diketuk (v0.9.2); dikosongkan setelah dibuka.
+class PushRouteNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void open(String route) => state = route;
+  void clear() => state = null;
+}
+
+final pushRouteProvider = NotifierProvider<PushRouteNotifier, String?>(PushRouteNotifier.new);
+
 /// Pesan ramah untuk kesalahan dari Supabase.
 String describeBackendError(Object e) {
+  if (isNetworkError(e)) return 'Tidak ada koneksi internet. Coba lagi setelah tersambung.';
   if (e is PostgrestException) {
     if (e.code == '42501') return 'Ditolak database (hak akses/RLS): ${e.message}';
     if (e.code == '23514' || e.code == 'P0001') return e.message;
@@ -82,6 +94,28 @@ class SupabaseBackend {
 
   String? get userId => client.auth.currentUser?.id;
 
+  // ------------------------------------------------------------ Offline (v0.9.3)
+  final offline = OfflineStore();
+  Timer? _retry;
+  Reader? _read;
+
+  Future<void> _insertOrQueue(String table, List<Row> rows) async {
+    await offline.insert(userId!, table, rows, () => client.from(table).insert(rows));
+    if (_read case final read? when offline.status.value.pending > 0) _scheduleRetry(read);
+  }
+
+  Future<List<Row>> _rows(String name, Future<List<Row>> Function() fetch) => offline.rows(userId!, name, fetch);
+
+  /// Selama offline atau ada antrean: coba sambung lagi tiap 30 detik.
+  void _scheduleRetry(Reader read) {
+    _retry?.cancel();
+    final s = offline.status.value;
+    if (!s.offline && s.pending == 0) return;
+    _retry = Timer(const Duration(seconds: 30), () {
+      if (userId != null) unawaited(loadAll(read).catchError((Object _) => _scheduleRetry(read)));
+    });
+  }
+
   // ------------------------------------------------------------ Auth
   Future<void> signIn(String email, String password) =>
       client.auth.signInWithPassword(email: email.trim(), password: password);
@@ -93,8 +127,17 @@ class SupabaseBackend {
   }
 
   Future<void> signOut() async {
-    await unsubscribe();
-    await client.auth.signOut();
+    _retry?.cancel();
+    final uid = userId;
+    try {
+      await unsubscribe();
+      await client.auth.signOut();
+    } catch (e) {
+      // Tanpa internet: sesi di perangkat ini tetap sudah dihapus.
+      if (!isNetworkError(e)) rethrow;
+    } finally {
+      if (uid != null) await offline.clear(uid);
+    }
   }
 
   Future<void> requestPasswordReset(String email) => client.auth.resetPasswordForEmail(email.trim());
@@ -109,7 +152,7 @@ class SupabaseBackend {
 
   // ------------------------------------------------------------ Muat data
   Future<List<AppUser>> _profiles() async {
-    final rows = await client.from('profiles').select();
+    final rows = await _rows('profiles', () => client.from('profiles').select());
     return [
       for (final r in rows)
         AppUser(
@@ -133,10 +176,13 @@ class SupabaseBackend {
     ];
   }
 
+  /// Wilayah tiap posyandu dari database (diisi [loadAll]).
+  Map<String, String> regions = regionOfPosyandu;
+
   Future<(List<Child>, List<Measurement>)> _childrenAndMeasurements() async {
     final (cRows, mRows) = await (
-      client.from('children').select().order('created_at', ascending: true).order('id', ascending: true),
-      client.from('measurements').select().order('measured_on', ascending: true),
+      _rows('children', () => client.from('children').select().order('created_at', ascending: true).order('id', ascending: true)),
+      _rows('measurements', () => client.from('measurements').select().order('measured_on', ascending: true)),
     ).wait;
     final kids = [
       for (final r in cRows)
@@ -147,7 +193,7 @@ class SupabaseBackend {
           sex: Sex.values.byName(r['sex'] as String),
           birthDate: DateTime.parse(r['birth_date'] as String),
           posyandu: r['posyandu'] as String,
-          region: regionOfPosyandu[r['posyandu']] ?? '-',
+          region: regions[r['posyandu']] ?? '-',
           photoPath: r['photo_path'] as String?,
         ),
     ];
@@ -172,7 +218,7 @@ class SupabaseBackend {
   }
 
   Future<List<FoodEntry>> _food() async {
-    final rows = await client.from('food_entries').select();
+    final rows = await _rows('food_entries', () => client.from('food_entries').select());
     return [
       for (final r in rows)
         FoodEntry(
@@ -188,7 +234,13 @@ class SupabaseBackend {
   }
 
   Future<List<ConsultThread>> _threads() async {
-    final rows = await client.from('consult_threads').select('id, parent_id, doctor_id, consult_messages(sender_id, body, sent_at)').order('created_at', ascending: true);
+    final rows = await _rows(
+        'consult_threads',
+        () => client
+            .from('consult_threads')
+            .select('id, parent_id, doctor_id, parent_read_at, doctor_read_at, '
+                'consult_messages(id, sender_id, body, sent_at, image_path, deleted_at)')
+            .order('created_at', ascending: true));
     return [
       for (final r in rows)
         ConsultThread(
@@ -197,14 +249,23 @@ class SupabaseBackend {
           doctorId: r['doctor_id'] as String,
           messages: [
             for (final m in (r['consult_messages'] as List).cast<Map<String, dynamic>>())
-              Message(senderId: m['sender_id'] as String, text: m['body'] as String, time: _ts(m['sent_at'])),
+              Message(
+                id: m['id'] as String,
+                senderId: m['sender_id'] as String,
+                text: m['body'] as String,
+                time: _ts(m['sent_at']),
+                imagePath: m['image_path'] as String?,
+                deleted: m['deleted_at'] != null,
+              ),
           ]..sort((a, b) => a.time.compareTo(b.time)),
+          parentReadAt: r['parent_read_at'] == null ? null : _ts(r['parent_read_at']),
+          doctorReadAt: r['doctor_read_at'] == null ? null : _ts(r['doctor_read_at']),
         ),
     ];
   }
 
   Future<List<ConsultNote>> _notes(List<ConsultThread> threads) async {
-    final rows = await client.from('consult_notes').select().order('created_at', ascending: true);
+    final rows = await _rows('consult_notes', () => client.from('consult_notes').select().order('created_at', ascending: true));
     final parentOf = {for (final t in threads) t.id: t.parentId};
     return [
       for (final r in rows)
@@ -225,7 +286,7 @@ class SupabaseBackend {
   }
 
   Future<List<Appointment>> _appointments() async {
-    final rows = await client.from('appointments').select();
+    final rows = await _rows('appointments', () => client.from('appointments').select());
     return [
       for (final r in rows)
         Appointment(
@@ -242,21 +303,21 @@ class SupabaseBackend {
   }
 
   Future<Map<String, int>> _leaderboard() async {
-    final rows = await client.from('weekly_leaderboard').select();
+    final rows = await _rows('leaderboard', () => client.from('weekly_leaderboard').select());
     return {for (final r in rows) r['display_name'] as String: r['points'] as int};
   }
 
   Future<(Set<String>, int)> _badges() async {
     final uid = userId!;
     final (rows, games) = await (
-      client.from('user_badges').select('badge').eq('user_id', uid),
-      client.from('quiz_scores').select('id').eq('user_id', uid),
+      _rows('badges', () => client.from('user_badges').select('badge').eq('user_id', uid)),
+      _rows('games', () => client.from('quiz_scores').select('id').eq('user_id', uid)),
     ).wait;
     return ({for (final r in rows) r['badge'] as String}, games.length);
   }
 
   Future<Set<String>> _ids(String table, String column) async {
-    final rows = await client.from(table).select(column);
+    final rows = await _rows(table, () => client.from(table).select(column));
     return {for (final r in rows) r[column] as String};
   }
 
@@ -265,7 +326,7 @@ class SupabaseBackend {
 
   /// Terbaru di depan; nama pengunggah diambil dari profil nakes (terlihat semua pengguna).
   Future<List<Reel>> _videos(List<AppUser> users) async {
-    final rows = await client.from('edu_videos').select().order('created_at', ascending: false);
+    final rows = await _rows('edu_videos', () => client.from('edu_videos').select().order('created_at', ascending: false));
     final names = {for (final u in users) u.id: u.name};
     final storage = client.storage.from(videoBucket);
     return [
@@ -408,6 +469,43 @@ class SupabaseBackend {
 
   Future<void> deleteComment(String id) => client.from('reel_comments').delete().eq('id', id);
 
+  Future<void> reportComment(String commentId, ReportReason reason) async {
+    try {
+      await client.from('comment_reports').insert({'comment_id': commentId, 'reason': reason.name});
+    } on PostgrestException catch (e) {
+      if (e.code == '23505') throw ArgumentError('Komentar ini sudah Anda laporkan.');
+      rethrow;
+    }
+  }
+
+  /// Khusus admin (RLS): komentar yang dilaporkan, terbanyak dilaporkan di depan.
+  Future<List<ReportedComment>> reportedComments() async {
+    final rows = await client.from('comment_reports').select('reason, reel_comments(*)').order('created_at', ascending: true);
+    final byId = <String, ReportedComment>{};
+    for (final r in rows) {
+      final c = _comment(r['reel_comments'] as Map<String, dynamic>);
+      byId[c.id] = ReportedComment(comment: c, reasons: [...?byId[c.id]?.reasons, ReportReason.values.byName(r['reason'] as String)]);
+    }
+    return byId.values.toList()..sort((a, b) => b.reasons.length.compareTo(a.reasons.length));
+  }
+
+  Future<void> dismissReports(String commentId) => client.from('comment_reports').delete().eq('comment_id', commentId);
+
+  /// Posyandu → wilayah; dikelola admin (v0.9.3).
+  Future<Map<String, String>> _posyandu() async {
+    final rows = await _rows('posyandu', () => client.from('posyandu').select().order('name', ascending: true));
+    return {for (final r in rows) r['name'] as String: r['region'] as String};
+  }
+
+  Future<void> addPosyandu(String name, String region) => client.from('posyandu').insert({'name': name, 'region': region});
+  Future<void> updatePosyandu(String name, String region) => client.from('posyandu').update({'region': region}).eq('name', name);
+
+  /// Admin mencabut verifikasi nakes; akunnya kembali ke halaman "Menunggu verifikasi".
+  Future<void> revokeVerification(String userId, String note) async {
+    await client.from('profiles').update({'verified': false, 'str_review_note': note}).eq('id', userId);
+    _notify({'type': 'str_revision', 'user_id': userId});
+  }
+
   /// Tautan sementara untuk berkas privat (dicek RLS Storage).
   Future<String> signedUrl(String bucket, String path, {int seconds = 300}) =>
       client.storage.from(bucket).createSignedUrl(path, seconds);
@@ -419,6 +517,13 @@ class SupabaseBackend {
 
   /// Muat semua data yang boleh dilihat pengguna yang sedang masuk.
   Future<void> loadAll(Reader read) async {
+    final uid = userId!;
+    _read = read;
+    offline.begin();
+    await offline.flush(uid, (table, row) => client.from(table).insert(row),
+        onRejected: (e) => read(syncErrorProvider.notifier).report('Satu catatan offline ditolak server: ${describeBackendError(e)}'));
+    regions = await _posyandu();
+    read(posyanduProvider.notifier).replaceAll(regions);
     final (users, cm, food, threads, appts, lb, badges, saved, liked) = await (
       _profiles(),
       _childrenAndMeasurements(),
@@ -431,6 +536,7 @@ class SupabaseBackend {
       _ids('reel_likes', 'reel_id'),
     ).wait;
     final (notes, videos, recs) = await (_notes(threads), _videos(users), _recommendations()).wait;
+    if (userId != uid) return; // sudah keluar selagi memuat
     read(usersProvider.notifier).replaceAll(users);
     read(eduVideosProvider.notifier).replaceAll(videos);
     read(childrenProvider.notifier).replaceAll(cm.$1);
@@ -444,6 +550,8 @@ class SupabaseBackend {
     read(bookmarksProvider.notifier).replaceAll(saved);
     read(likesProvider.notifier).replaceAll(liked);
     read(recommendationsProvider.notifier).replaceAll(recs);
+    await offline.finish(uid, keep: users.any((u) => u.id == uid && u.role == Role.parent));
+    _scheduleRetry(read);
   }
 
   // ------------------------------------------------------------ Realtime
@@ -509,32 +617,55 @@ class SupabaseBackend {
         'posyandu': c.posyandu,
       });
 
-  Future<void> insertMeasurement(Measurement m, {required String source}) => client.from('measurements').insert({
-        'id': m.id,
-        'child_id': m.childId,
-        'measured_on': ymd(m.date),
-        'weight_kg': m.weightKg,
-        'height_cm': m.heightCm,
-        'source': source,
-        'photo_path': m.photoPath,
-      });
+  Future<void> updateChild(Child c) => client.from('children').update({
+        'name': c.name,
+        'sex': c.sex.name,
+        'birth_date': ymd(c.birthDate),
+        'posyandu': c.posyandu,
+      }).eq('id', c.id);
 
-  Future<void> deleteMeasurement(String id) => client.from('measurements').delete().eq('id', id);
+  /// Pengukuran, catatan makan, jadwal, dan rekomendasi ikut terhapus (on delete cascade).
+  Future<void> deleteChild(String id) => client.from('children').delete().eq('id', id);
 
-  Future<void> insertFood(List<FoodEntry> entries) => client.from('food_entries').insert([
-        for (final e in entries)
-          {
-            'id': e.id,
-            'child_id': e.childId,
-            'eaten_on': ymd(e.date),
-            'meal': e.meal.name,
-            'food_id': e.foodId,
-            'grams': e.grams,
-            'photo_path': e.photoPath,
-          },
-      ]);
+  /// [queue]: boleh masuk antrean bila internet mati (tidak untuk perbaikan pengukuran lama).
+  Future<void> insertMeasurement(Measurement m, {required String source, bool queue = true}) {
+    final row = <String, dynamic>{
+      'id': m.id,
+      'child_id': m.childId,
+      'measured_on': ymd(m.date),
+      'weight_kg': m.weightKg,
+      'height_cm': m.heightCm,
+      'source': source,
+      'photo_path': m.photoPath,
+    };
+    return queue ? _insertOrQueue('measurements', [row]) : client.from('measurements').insert(row);
+  }
 
-  Future<void> deleteFood(String id) => client.from('food_entries').delete().eq('id', id);
+  Future<void> deleteMeasurement(String id) async {
+    if (await offline.cancel(userId!, 'measurements', id)) return;
+    await client.from('measurements').delete().eq('id', id);
+  }
+
+  Future<void> insertFood(List<FoodEntry> entries) {
+    final rows = <Row>[
+      for (final e in entries)
+        {
+          'id': e.id,
+          'child_id': e.childId,
+          'eaten_on': ymd(e.date),
+          'meal': e.meal.name,
+          'food_id': e.foodId,
+          'grams': e.grams,
+          'photo_path': e.photoPath,
+        },
+    ];
+    return _insertOrQueue('food_entries', rows);
+  }
+
+  Future<void> deleteFood(String id) async {
+    if (await offline.cancel(userId!, 'food_entries', id)) return;
+    await client.from('food_entries').delete().eq('id', id);
+  }
 
   Future<void> insertThread(ConsultThread t) =>
       client.from('consult_threads').insert({'id': t.id, 'parent_id': t.parentId, 'doctor_id': t.doctorId});
@@ -543,8 +674,27 @@ class SupabaseBackend {
   void _notify(Map<String, dynamic> body) =>
       unawaited(client.functions.invoke('notify', body: body).then((_) {}, onError: (Object _) {}));
 
-  Future<void> insertMessage(String threadId, String text) async {
-    await client.from('consult_messages').insert({'thread_id': threadId, 'sender_id': userId, 'body': text});
+  static const chatBucket = 'chat-photos';
+
+  /// Unggah foto chat ke folder pengirim di percakapan itu; mengembalikan jalurnya.
+  Future<String> uploadChatPhoto({required String threadId, required Uint8List bytes, required String mime, required String extension}) async {
+    final path = '$threadId/$userId/${DateTime.now().millisecondsSinceEpoch}.$extension';
+    await client.storage.from(chatBucket).uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime));
+    return path;
+  }
+
+  Future<void> markThreadRead(String threadId) => client.rpc('mark_thread_read', params: {'p_thread': threadId});
+
+  /// Hapus pesan sendiri; fotonya ikut dihapus dari penyimpanan.
+  Future<void> deleteMessage(Message m) async {
+    await client.rpc('delete_consult_message', params: {'p_id': m.id});
+    if (m.imagePath case final p?) await client.storage.from(chatBucket).remove([p]);
+  }
+
+  Future<void> insertMessage(String threadId, Message m) async {
+    await client
+        .from('consult_messages')
+        .insert({'id': m.id, 'thread_id': threadId, 'sender_id': userId, 'body': m.text, 'image_path': ?m.imagePath});
     _notify({'type': 'message', 'thread_id': threadId});
   }
 
@@ -579,15 +729,19 @@ class SupabaseBackend {
   }
 
   /// Ubah waktu/lokasi/catatan, batalkan, atau selesaikan jadwal (RLS: nakes pembuatnya).
-  Future<void> updateAppointment(Appointment a) => client.from('appointments').update({
-        'scheduled_at': a.date.toUtc().toIso8601String(),
-        'location': a.location,
-        'note': a.note,
-        'status': a.status.name,
-      }).eq('id', a.id);
+  /// Orang tua diberi tahu bila jadwal diubah atau dibatalkan (bukan saat selesai).
+  Future<void> updateAppointment(Appointment a) async {
+    await client.from('appointments').update({
+      'scheduled_at': a.date.toUtc().toIso8601String(),
+      'location': a.location,
+      'note': a.note,
+      'status': a.status.name,
+    }).eq('id', a.id);
+    if (a.status != VisitStatus.selesai) _notify({'type': 'appointment_changed', 'id': a.id});
+  }
 
   Future<List<Recommendation>> _recommendations() async {
-    final rows = await client.from('child_recommendations').select().order('created_at', ascending: true);
+    final rows = await _rows('child_recommendations', () => client.from('child_recommendations').select().order('created_at', ascending: true));
     return [
       for (final r in rows)
         Recommendation(
@@ -600,12 +754,16 @@ class SupabaseBackend {
     ];
   }
 
-  Future<void> insertRecommendation(Recommendation r) =>
-      client.from('child_recommendations').insert({'id': r.id, 'child_id': r.childId, 'doctor_id': r.doctorId, 'body': r.body});
+  Future<void> insertRecommendation(Recommendation r) async {
+    await client.from('child_recommendations').insert({'id': r.id, 'child_id': r.childId, 'doctor_id': r.doctorId, 'body': r.body});
+    _notify({'type': 'recommendation', 'id': r.id});
+  }
 
   /// Admin meminta nakes memperbaiki dokumen STR.
-  Future<void> requestStrRevision(String userId, String note) =>
-      client.from('profiles').update({'str_review_note': note}).eq('id', userId);
+  Future<void> requestStrRevision(String userId, String note) async {
+    await client.from('profiles').update({'str_review_note': note}).eq('id', userId);
+    _notify({'type': 'str_revision', 'user_id': userId});
+  }
 
   Future<void> verifyHealthWorker(String userId) async {
     await client.from('profiles').update({'verified': true, 'str_review_note': null}).eq('id', userId);

@@ -2,7 +2,7 @@
 -- Memastikan aturan SRS ditegakkan di server, bukan hanya di aplikasi.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(85);
+select plan(104);
 
 -- id akun demo (lihat supabase/seed.sql)
 \set rani   '''10000000-0000-4000-8000-000000000001'''
@@ -233,6 +233,47 @@ select throws_ok($$ insert into public.reel_comments (reel_id, body) values ('r_
 select set_config('request.jwt.claims', json_build_object('sub', :sarah, 'role', 'authenticated')::text, true);
 delete from public.reel_comments where reel_id = 'r_mpasi';
 select is((select count(*)::int from public.reel_comments where reel_id = 'r_mpasi'), 0, 'nakes terverifikasi memoderasi komentar');
+
+-- ------------------------------------------------------------ v0.9.3: chat, laporan, posyandu
+reset role;
+insert into public.reel_comments (id, reel_id, user_id, body) values ('30000000-0000-4000-8000-000000000001', 'r_ukur', :rani, 'x');
+update public.reel_comments set user_id = :rani, author_name = 'Rani' where id = '30000000-0000-4000-8000-000000000001';
+insert into public.consult_messages (id, thread_id, sender_id, body) values ('uji_m1', 't_seed', :rani, 'Pesan uji');
+update public.consult_threads set parent_read_at = '2020-01-01', doctor_read_at = '2020-01-01' where id = 't_seed';
+set local role authenticated;
+
+select set_config('request.jwt.claims', json_build_object('sub', :sarah, 'role', 'authenticated')::text, true);
+select throws_ok($$ select public.delete_consult_message('uji_m1') $$, '42501', null, 'lawan bicara tidak bisa menghapus pesan orang');
+select lives_ok($$ select public.mark_thread_read('t_seed') $$, 'nakes menandai percakapan terbaca');
+select ok((select doctor_read_at > '2026-01-01' and parent_read_at = '2020-01-01' from public.consult_threads where id = 't_seed'), 'hanya tanda baca milik nakes yang berubah');
+select lives_ok($$ insert into public.consult_messages (id, thread_id, sender_id, body, image_path)
+                   values ('uji_m2', 't_seed', auth.uid(), 'Foto', 't_seed/' || auth.uid() || '/a.jpg') $$, 'foto di folder sendiri diterima');
+select throws_ok($$ insert into public.consult_messages (thread_id, sender_id, body, image_path)
+                    values ('t_seed', auth.uid(), 'Foto', 't_seed/10000000-0000-4000-8000-000000000001/a.jpg') $$, '23514', null, 'foto di folder orang lain ditolak');
+select lives_ok($$ insert into storage.objects (bucket_id, name) values ('chat-photos', 't_seed/' || auth.uid() || '/a.jpg') $$, 'peserta mengunggah foto chat');
+
+select set_config('request.jwt.claims', json_build_object('sub', :irfan, 'role', 'authenticated')::text, true);
+select is((select count(*)::int from storage.objects where bucket_id = 'chat-photos'), 0, 'nakes di luar percakapan tidak melihat fotonya');
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('chat-photos', 't_seed/' || auth.uid() || '/b.jpg') $$, '42501', null, 'bukan peserta tidak bisa mengunggah foto');
+select public.mark_thread_read('t_seed');
+
+select set_config('request.jwt.claims', json_build_object('sub', :rani, 'role', 'authenticated')::text, true);
+select ok((select parent_read_at = '2020-01-01' from public.consult_threads where id = 't_seed'), 'orang luar tidak mengubah tanda baca');
+select is((select count(*)::int from storage.objects where bucket_id = 'chat-photos'), 1, 'lawan bicara melihat fotonya');
+select lives_ok($$ select public.delete_consult_message('uji_m1') $$, 'pengirim menghapus pesannya');
+select is((select body from public.consult_messages where id = 'uji_m1'), 'Pesan ini telah dihapus', 'isi pesan yang dihapus hilang');
+select throws_ok($$ insert into public.comment_reports (comment_id, reason) values ('30000000-0000-4000-8000-000000000001', 'spam') $$, '42501', null, 'tidak bisa melaporkan komentar sendiri');
+select throws_ok($$ insert into public.posyandu values ('Posyandu Gelap', 'Kel. X') $$, '42501', null, 'orang tua tidak bisa menambah posyandu');
+
+select set_config('request.jwt.claims', json_build_object('sub', :dina, 'role', 'authenticated')::text, true);
+select lives_ok($$ insert into public.comment_reports (comment_id, reason) values ('30000000-0000-4000-8000-000000000001', 'salah') $$, 'remaja melaporkan komentar');
+select set_config('request.jwt.claims', json_build_object('sub', :rani, 'role', 'authenticated')::text, true);
+select is((select count(*)::int from public.comment_reports), 0, 'laporan orang lain tidak terlihat');
+
+select set_config('request.jwt.claims', json_build_object('sub', :admin, 'role', 'authenticated')::text, true);
+select is((select count(*)::int from public.comment_reports), 1, 'admin melihat laporan');
+select lives_ok($$ insert into public.posyandu values ('Posyandu Anggrek', 'Kel. Bandung') $$, 'admin menambah posyandu');
+select lives_ok($$ update public.profiles set verified = false, str_review_note = 'STR habis' where id = '10000000-0000-4000-8000-000000000011' $$, 'admin mencabut verifikasi nakes');
 
 -- ------------------------------------------------------------ Pengguna anonim
 reset role;

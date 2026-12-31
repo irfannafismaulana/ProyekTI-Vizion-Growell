@@ -17,6 +17,7 @@ import 'ui/home_pages.dart';
 import 'ui/nutrition_pages.dart';
 import 'ui/quiz_pages.dart';
 import 'ui/legal/legal_pages.dart';
+import 'ui/widgets/offline_bar.dart';
 import 'ui/reminders/reminders_page.dart';
 import 'ui/settings/settings_page.dart';
 import 'ui/video_pages.dart';
@@ -34,9 +35,10 @@ final _zoom = zoomFromUrl();
 /// Pembatasan akses per peran (Batasan "Hak akses per peran", ER-6.5).
 bool _allowed(Role role, String path) {
   if (path.startsWith('/child') || path.startsWith('/recipe') || path.startsWith('/call') ||
-      path == '/assistant' || path == '/notifications' || path == '/reminders') {
+      path == '/assistant' || path == '/reminders') {
     return role == Role.parent;
   }
+  if (path == '/notifications') return role == Role.parent || role == Role.health;
   if (path.startsWith('/quiz')) return role == Role.parent || role == Role.teen;
   if (path.startsWith('/consult/')) return role == Role.parent || role == Role.health;
   if (path.startsWith('/nakes')) return role == Role.health;
@@ -80,6 +82,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
       GoRoute(path: '/child/new', builder: (_, _) => const AddChildPage()),
       GoRoute(path: '/child/:id', builder: (_, s) => GrowthPage(childId: s.pathParameters['id']!)),
+      GoRoute(path: '/child/:id/edit', builder: (_, s) => AddChildPage(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/measure', builder: (_, s) => AddMeasurementPage(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/food/manual', builder: (_, s) => ManualFoodPage(childId: s.pathParameters['id']!)),
       GoRoute(path: '/child/:id/nutrition', builder: (_, s) => NutritionPage(childId: s.pathParameters['id']!)),
@@ -110,11 +113,37 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-class GrowellApp extends ConsumerWidget {
+class GrowellApp extends ConsumerStatefulWidget {
   const GrowellApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<GrowellApp> createState() => _GrowellAppState();
+}
+
+class _GrowellAppState extends ConsumerState<GrowellApp> {
+  @override
+  void initState() {
+    super.initState();
+    // Notifikasi diketuk → buka halamannya. fireImmediately: bila aplikasi dibuka DARI notifikasi,
+    // rutenya bisa sudah terisi sebelum widget ini terpasang.
+    ref.listenManual(pushRouteProvider, fireImmediately: true, (_, route) {
+      if (route == null) return;
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) => _openPushRoute(route))
+        ..scheduleFrame();
+    });
+  }
+
+  void _openPushRoute(String route) {
+    if (!mounted) return;
+    ref.read(pushRouteProvider.notifier).clear();
+    final router = ref.read(routerProvider);
+    if (router.state.uri.toString() == route) return; // halamannya sudah terbuka
+    route == '/app' ? router.go(route) : router.push(route);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
     // Login/logout/verifikasi mengubah pengguna aktif → evaluasi ulang redirect.
     ref.listen(currentUserProvider, (_, _) => router.refresh());
@@ -147,7 +176,10 @@ class GrowellApp extends ConsumerWidget {
       theme: buildGrowellTheme(),
       // Prototype web: tampilkan seukuran layar HP agar sesuai desain mobile.
       // Bingkai HP; di layar besar vertikal (mis. 1200×1920) UI diperbesar memenuhi layar.
-      builder: (context, child) => DisplayFrame(zoom: _zoom, child: child!),
+      builder: (context, child) => DisplayFrame(
+        zoom: _zoom,
+        child: Column(children: [Expanded(child: child!), const OfflineBar()]),
+      ),
     );
   }
 }

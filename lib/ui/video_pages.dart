@@ -9,6 +9,7 @@ import 'package:video_player/video_player.dart';
 import '../models.dart';
 import '../state/providers.dart';
 import 'common.dart';
+import 'reels/video_thumb.dart';
 
 String _mmss(int s) => '${two(s ~/ 60)}:${two(s % 60)}';
 
@@ -89,7 +90,9 @@ class _VideoTile extends ConsumerWidget {
             gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [for (final c in v.colors) Color(c)]),
             borderRadius: BorderRadius.circular(12),
           ),
+          clipBehavior: Clip.antiAlias,
           child: Stack(alignment: Alignment.center, children: [
+            if (v.videoUrl case final url?) Positioned.fill(child: VideoThumb(url: url, fallback: const SizedBox.shrink())),
             const Icon(Icons.play_circle_fill, color: Colors.white, size: 34),
             Positioned(
               bottom: 6,
@@ -250,7 +253,7 @@ class _UploadVideoPageState extends ConsumerState<UploadVideoPage> {
       if (context.canPop()) {
         context.pop();
       } else {
-        context.go('/app?tab=2');
+        context.go('/app?tab=3'); // menu nakes, tempat Video Edukasi
       }
     } catch (e) {
       if (!mounted) return;

@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | Dokumen | Product Requirements Document — fitur live GroWell |
-| Versi aplikasi | v0.7 (`growell_app_v0.7/`) |
-| Tanggal | 23 November 2026 (diperbarui 9 Desember 2026) |
+| Versi aplikasi | v0.9.3 (`growell_app_v0.9.3/`) |
+| Tanggal | 23 November 2026 (diperbarui 31 Desember 2026) |
 | Pemilik | Tim GroWell (Vizion) — backend: Muhammad Farid Irham |
-| Status | Fase 1–4 dikerjakan di v0.6; v0.7: tampilan nakes desain Tenakes (F15) + fitur foto/AI makanan dihapus (F3, F7, F10); v0.8: tema teal v2 seluruh aplikasi, foto profil & Pengaturan (F16); v0.9: build rilis bawaan, privasi & persetujuan, hapus akun, panggilan Jitsi, komentar Reels (F17, F11, F12); fase 5–6 direncanakan |
+| Status | Fase 1–4 dikerjakan di v0.6; v0.7: tampilan nakes desain Tenakes (F15) + fitur foto/AI makanan dihapus (F3, F7, F10); v0.8: tema teal v2 seluruh aplikasi, foto profil & Pengaturan (F16); v0.9: build rilis bawaan, privasi & persetujuan, hapus akun, panggilan Jitsi, komentar Reels (F17, F11, F12); v0.9.2: Firebase & pengingat harian tersambung (F8); v0.9.3: mode offline, ubah/hapus data, foto chat, laporan komentar, layar Kelola admin (F18); sisa: konten & produksi (F13, F14) |
 
 Dokumen ini mendaftar fitur GroWell yang **masih simulasi / hanya untuk pengujian** di prototype v0.5, lalu menjelaskan apa yang dibutuhkan agar fitur itu benar-benar berjalan (live) untuk pengguna sungguhan: kebutuhan fungsional, desain teknis, kriteria penerimaan, dan apa yang harus disiapkan tim (akun/kunci layanan).
 
@@ -36,6 +36,7 @@ Prototype v0.5 sudah memakai Supabase sungguhan untuk data inti (akun, anak, pen
 | F15 | Tampilan & alur tenaga kesehatan (desain "GROWELL DASHBOARD TENAKES") | Dashboard sederhana, tanpa jadwal video/telepon | Port `growell_frontend`: dashboard 4 status, filter posyandu, jadwal video/telepon/kontrol (bentrok 30 menit, ubah/batal/selesai), rekomendasi gizi, antrean, ekspor CSV/PDF, status STR "perlu perbaikan" — **selesai v0.7** | 4 |
 | F17 | Privasi, persetujuan & hapus akun (UU PDP) | Dialog privasi singkat, tanpa persetujuan | Kebijakan Privasi & Syarat, persetujuan wajib saat daftar/masuk (versi tercatat), hapus akun permanen — **selesai v0.9** | 4 |
 | F16 | Foto profil & Pengaturan akun | Tidak ada foto; tab Profil hanya menampilkan data | Foto orang tua/nakes/anak di bucket privat `avatars`, halaman Pengaturan (data diri, kata sandi, pengingat) — **selesai v0.8** | 4 |
+| F18 | Pelengkap: offline, koreksi data, chat, admin | Data tidak bisa dikoreksi, chat hanya teks, admin hanya verifikasi, wajib internet | Mode offline orang tua (baca + antrean ukur/makan), ubah/hapus anak & pengukuran, foto/hapus/belum dibaca di chat, lapor komentar, layar Kelola — **selesai v0.9.3** | 5 |
 | F14 | Infrastruktur produksi | Supabase gratis (dijeda setelah 7 hari tidak aktif) | Paket Pro / keep-alive, backup, monitoring | 6 |
 
 ---
@@ -191,9 +192,10 @@ Sumber: proyek frontend `growell_frontend` (desain Figma "GROWELL DASHBOARD TENA
 
 ## 7. Fase berikutnya (belum dikerjakan)
 
-- **F11 Panggilan suara/video**: LiveKit/Agora/Daily; token dibuat Edge Function; catat durasi panggilan. Perlu biaya layanan.
-- **F12 Reels & komentar**: hapus konten contoh, tabel `reel_comments`, hitungan suka dari `reel_likes`, thumbnail otomatis.
-- **F13 Konten**: tinjauan nakes untuk artikel, aturan status, dan ≥ 100 soal kuis; pindahkan bank soal ke database agar bisa diperbarui tanpa rilis aplikasi.
+- **F1 Email OTP**: akun SMTP dari tim.
+- **F11 Panggilan** (opsional): Jitsi/LiveKit sendiri agar pembuat ruang tidak perlu login.
+- **F12 Reels**: ganti konten contoh dengan video sungguhan.
+- **F13 Konten**: tinjauan nakes untuk artikel, aturan status, dan ≥ 100 soal kuis; 100 soal draf sudah tersedia sejak v0.9.3; pindahkan bank soal ke database agar bisa diperbarui tanpa rilis aplikasi.
 - **F14 Produksi**: Supabase Pro (tidak dijeda, backup harian) atau keep-alive mingguan; domain + hosting web (mis. Vercel/Netlify/Cloudflare Pages); monitoring error (Sentry); kebijakan privasi & persetujuan data anak.
 
 ## 8. Risiko & mitigasi

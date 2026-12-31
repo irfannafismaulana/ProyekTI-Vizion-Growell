@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../consult/chat_parts.dart';
 import '../../core/status.dart';
 import '../../models.dart';
 import '../../state/providers.dart';
@@ -8,7 +9,6 @@ import '../common.dart' show fmtAge, fmtNum, fmtZ, fmtDmy;
 import '../theme/theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/call_launcher.dart';
-import '../widgets/link_text.dart';
 import 'nakes_data.dart';
 import 'nakes_ui.dart';
 import 'nakes_visits.dart';
@@ -52,7 +52,8 @@ class _NakesInboxState extends ConsumerState<NakesInbox> {
                   children: [
                     if (parentUsers[t.parentId] case final pu?) ...[UserAvatar(user: pu, size: 40), const SizedBox(width: GwSpace.s3)],
                     Expanded(child: Text(users[t.parentId] ?? 'Orang tua', style: GwText.titleS)),
-                    if (waiting)
+                    UnreadBadge(t.unreadFor(me.id)),
+                    if (waiting && t.unreadFor(me.id) == 0)
                       Text(
                         'Perlu dijawab',
                         style: GwText.caption.copyWith(color: NakesColors.amber, fontWeight: FontWeight.w600),
@@ -82,19 +83,11 @@ class NakesChatPage extends ConsumerStatefulWidget {
 
 class _NakesChatPageState extends ConsumerState<NakesChatPage> {
   final _input = TextEditingController();
-  final _scroll = ScrollController();
   @override
   void dispose() {
     _input.dispose();
-    _scroll.dispose();
     super.dispose();
   }
-
-  void _toBottom() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (_scroll.hasClients) {
-      _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
-    }
-  });
 
   void _send() {
     final text = _input.text.trim();
@@ -102,7 +95,6 @@ class _NakesChatPageState extends ConsumerState<NakesChatPage> {
     try {
       ref.read(consultProvider.notifier).send(sender: ref.read(currentUserProvider)!, threadId: widget.threadId, text: text);
       _input.clear();
-      _toBottom();
     } catch (e) {
       toast(context, errorText(e), error: true);
     }
@@ -116,7 +108,6 @@ class _NakesChatPageState extends ConsumerState<NakesChatPage> {
     final parent = ref.watch(usersProvider).where((u) => u.id == t.parentId).firstOrNull;
     final kids = ref.watch(childrenProvider).where((c) => c.parentId == t.parentId).toList();
     final child = kids.where((c) => c.id == widget.childId).firstOrNull ?? kids.firstOrNull;
-    ref.listen(consultProvider, (_, _) => _toBottom());
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
@@ -171,9 +162,7 @@ class _NakesChatPageState extends ConsumerState<NakesChatPage> {
                 ),
               ),
             Expanded(
-              child: ListView(
-                controller: _scroll,
-                padding: const EdgeInsets.all(16),
+              child: LatestFirstList(
                 children: [
                   if (t.messages.isEmpty)
                     const Padding(
@@ -199,7 +188,7 @@ class _NakesChatPageState extends ConsumerState<NakesChatPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            LinkText(m.text, style: GwText.bodyM.copyWith(color: GwColors.textPrimary), linkColor: GwColors.brand),
+                            MessageContent(message: m, threadId: t.id, me: me, color: GwColors.textPrimary, linkColor: GwColors.brand),
                             const SizedBox(height: 6),
                             Text('${dateLabel(m.time)} ${timeLabel(m.time)}', style: GwText.caption.copyWith(color: NakesColors.muted)),
                           ],
@@ -214,6 +203,7 @@ class _NakesChatPageState extends ConsumerState<NakesChatPage> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
+                  ChatPhotoButton(threadId: widget.threadId),
                   Expanded(
                     child: TextField(
                       controller: _input,

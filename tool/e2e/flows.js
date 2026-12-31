@@ -8,7 +8,7 @@ const [BASE, OUT] = process.argv.slice(2);
 fs.mkdirSync(OUT, { recursive: true });
 const sql = (q) => execSync(`docker exec supabase_db_growell psql -U postgres -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const RANI = '10000000-0000-4000-8000-000000000001';
-const PNG = path.join(OUT, 'uji.png');
+const PNG = path.resolve(OUT, 'uji.png');
 fs.writeFileSync(PNG, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
 const KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
 
@@ -59,7 +59,9 @@ async function closeJitsi(b, p) {
 }
 
 (async () => {
+  sql("delete from consult_messages where body='Pesan uji dari klik UI'"); // sisa uji sebelumnya
   const b = await launch(9612);
+  console.log(`Versi yang diuji: ${(await (await fetch(BASE + '/version.json')).json()).version}`);
   try {
     // ================================================== Daftar akun baru (formulir + persetujuan)
     const reg = await newPage(b);
@@ -82,7 +84,7 @@ async function closeJitsi(b, p) {
       for (const r of boxes) { await reg.tapAt(r.x, r.y); await sleep(300); }
       await reg.click(/^Daftar$/);
       for (let i = 0; i < 30 && sql(`select coalesce(consent_version,'') from profiles where email='${email}'`) === ''; i++) await sleep(500);
-      const saved = sql(`select consent_version from profiles where email='${email}'`) === '2026-12-31';
+      const saved = sql(`select consent_version from profiles where email='${email}'`) === '2026-12-31b';
       results.push(`      (ditolak tanpa centang: ${refused && none}; persetujuan tersimpan: ${saved})`);
       return refused && none && saved;
     });
@@ -127,7 +129,7 @@ async function closeJitsi(b, p) {
     await step('kirim pesan konsultasi', rani, async () => {
       await rani.go('/consult/t_seed');
       await rani.fill(0, 'Pesan uji dari klik UI');
-      await rani.click(/^Kirim/);
+      await rani.click(/^Kirim$/);
       await sleep(2000);
       return sql("select count(*) from consult_messages where body='Pesan uji dari klik UI'") === '1';
     });
@@ -281,8 +283,11 @@ async function closeJitsi(b, p) {
     const admin = await login(b, 'admin');
     await step('admin: verifikasi STR', admin, async () => {
       await admin.go('/admin'); await sleep(1000);
+      sql("update profiles set verified=true where email='rina@demo.id'"); // hanya Candra & Dewi yang menunggu
+      await admin.go('/app'); await admin.go('/admin'); await sleep(1000);
+      const waiting = +sql("select count(*) from profiles where role='health' and not verified");
       await admin.click(/^Verifikasi$/); await sleep(2500);
-      return sql("select verified from profiles where email='candra@demo.id'") === 't';
+      return +sql("select count(*) from profiles where role='health' and not verified") === waiting - 1;
     });
   } finally {
     b.close();

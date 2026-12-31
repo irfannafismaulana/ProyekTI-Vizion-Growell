@@ -2,12 +2,28 @@
 
 **Growell** adalah aplikasi pendamping tumbuh kembang **baduta (anak usia 0–24 bulan)** untuk mendukung pencegahan stunting. Aplikasi menghubungkan tiga kelompok pengguna, yaitu **orang tua**, **remaja**, dan **tenaga kesehatan (nakes)**, ditambah **admin** yang memverifikasi nakes.
 
-Versi ini adalah **v0.9.1**:
+Versi ini adalah **v0.9.3**:
 - Tampilan mengikuti desain Figma.
 - Dibuat dengan **Flutter** (web + Android).
 - Data disimpan di **Supabase (PostgreSQL)**, baik di laptop sendiri lewat Docker maupun **online** (Supabase cloud).
 
 Daftar fitur yang masih simulasi dan rencana menjadikannya live ada di **[docs/PRD.md](docs/PRD.md)**.
+
+**Baru di v0.9.3** (menuntaskan fitur yang setengah jadi):
+- **Mode offline untuk orang tua**: data terakhir tetap terbaca tanpa internet; hasil ukur dan catatan makan disimpan di HP lalu dikirim otomatis saat tersambung (pita kuning di bawah layar). Data tidak disimpan di HP tenaga kesehatan. Aplikasi tidak lagi mengeluarkan pengguna saat dibuka tanpa internet.
+- **Ubah & hapus data anak**, **perbaiki & hapus pengukuran lama** (z-score dihitung ulang).
+- **Chat**: kirim foto (bucket privat `chat-photos`), tanda belum dibaca, hapus pesan sendiri (tekan lama), selalu terbuka di pesan terbaru.
+- **Notifikasi tenaga kesehatan** (ikon lonceng): sesi 24 jam ke depan dan pesan yang belum dibalas; push untuk jadwal, rekomendasi, dan STR yang perlu diperbaiki. Pengingat harian melewati jadwal yang dibatalkan.
+- **Admin → Kelola**: cari pengguna, cabut verifikasi, tinjau laporan komentar, hapus video, kelola posyandu.
+- **Reels**: laporkan komentar; gambar sampul video nakes dibuat otomatis.
+- **Bank soal kuis 100 soal** (draf, perlu ditinjau nakes). Kebijakan Privasi diperbarui, jadi pengguna diminta menyetujui ulang sekali.
+- Migrasi baru: `20261231000002_v093_chat_laporan_admin.sql`. Sudah diterapkan ke database online (31 Des 2026), termasuk fungsi `account`.
+
+**Baru di v0.9.2** (notifikasi HP lewat Firebase):
+- **Push notification tersambung** ke proyek Firebase tim: pesan konsultasi, catatan, jadwal, dan STR terverifikasi. Perlu `firebase_config.json` saat build (minta ke tim).
+- **Notifikasi yang diketuk langsung membuka halamannya** (mis. percakapan), termasuk saat aplikasi sebelumnya tertutup.
+- **Pengingat harian pukul 07.00 WIB** dijadwalkan di database online: [`supabase/scripts/pasang_pengingat_harian.sql`](supabase/scripts/pasang_pengingat_harian.sql).
+- Tidak ada migrasi database baru.
 
 **Baru di v0.9.1** (gabungan v0.9 + "rapikan untuk pameran" dari Irfan):
 - **Login, Daftar, dan Lupa password** memakai tampilan v2 (kartu daun, token warna). Tombol akun demo dan rute `/demo/…` dihapus di semua mode: setiap peran masuk lewat email dan password.
@@ -171,7 +187,7 @@ docker info           # harus berjalan tanpa error (Docker Desktop sudah dibuka)
 
 | Cara | Yang dibutuhkan | Data |
 | --- | --- | --- |
-| **HP Android**: pasang APK `Growell-v0.9.1.apk` (minta ke tim) | HP Android, internet | Database online bersama |
+| **HP Android**: pasang APK `Growell-v0.9.3.apk` (minta ke tim) | HP Android, internet | Database online bersama |
 | **Laptop, Mode A**: `flutter run -d chrome` | Git + Flutter + Chrome | Data contoh di memori (hilang saat dimuat ulang) |
 | **Laptop, Mode C**: database online | Git + Flutter + Chrome + file `supabase_cloud.json` (minta ke tim, tidak ada di GitHub) | Database online bersama |
 | **Laptop, Mode B**: database di laptop sendiri | + Docker Desktop + Node.js | Database lokal (paling lengkap untuk uji) |
@@ -257,7 +273,10 @@ Tanpa kunci, asisten tetap berjalan dengan jawaban berbasis aturan dan menampilk
 2. Project settings → Cloud Messaging → **Web Push certificates** → buat *key pair* (VAPID).
 3. Salin `firebase_config.example.json` menjadi `firebase_config.json` dan isi nilainya (apiKey, projectId, senderId, appId web/android, VAPID). File ini diabaikan git; `demo.ps1` memakainya otomatis.
 4. Project settings → Service accounts → **Generate new private key** → isi JSON itu (satu baris) ke `FIREBASE_SERVICE_ACCOUNT` di `supabase/functions/.env`. **Jangan di-commit.**
-5. Pengingat harian (cloud): isi `CRON_SECRET` (string acak) di `.env`, deploy, lalu Dashboard Supabase → Integrations → **Cron** → job harian `0 0 * * *` (07.00 WIB) *HTTP request* POST ke `https://<ref>.supabase.co/functions/v1/reminders` dengan header `x-cron-secret: <CRON_SECRET>`.
+5. Kirim kedua kunci ke cloud: `npx supabase@2.122.1 secrets set --env-file supabase/functions/.env`.
+6. Pengingat harian (cloud): isi `CRON_SECRET` (string acak) di `.env` sebelum langkah 5, lalu jalankan [`supabase/scripts/pasang_pengingat_harian.sql`](supabase/scripts/pasang_pengingat_harian.sql) di SQL Editor setelah mengganti `ISI_CRON_SECRET`. Jadwal: setiap hari 07.00 WIB; kata sandinya disimpan di Vault.
+
+Semua langkah ini **sudah dilakukan** untuk proyek online `growell`; anggota tim lain cukup meminta `firebase_config.json`.
 
 ### Build Android (APK)
 Butuh Android SDK + JDK 17 (`flutter doctor` baris *Android toolchain* bercentang). Panduan lengkap: [docs/RILIS_APK.md](docs/RILIS_APK.md).
@@ -349,7 +368,7 @@ Untuk pameran, tekan **F11** di Chrome agar tampil layar penuh.
 flutter analyze --no-fatal-infos      # analisis kode
 dart run tool/check_ui_rules.dart     # aturan token UI (docs/ATURAN_UI.md)
 flutter test                          # uji aplikasi (mode lokal, tanpa Docker)
-npx supabase@2.122.1 test db          # 85 uji hak akses RLS di database (Supabase lokal harus berjalan)
+npx supabase@2.122.1 test db          # 104 uji hak akses RLS di database (Supabase lokal harus berjalan)
 ```
 
 Uji ujung-ke-ujung di browser (Chrome headless) terhadap Supabase lokal — data diubah, jadi jalankan `npx supabase@2.122.1 db reset` sesudahnya:
@@ -359,7 +378,11 @@ flutter build web --profile --dart-define-from-file=supabase_local.json
 node tool/e2e/serve.js build/web 8095                          # jendela terpisah
 node tool/e2e/crawl.js http://localhost:8095 build/e2e         # semua halaman tiap peran + teks "khusus uji"
 node tool/e2e/flows.js http://localhost:8095 build/e2e         # klik fungsi utama, dicek ke database
+node tool/e2e/flows_v093.js http://localhost:8095 build/e2e    # fitur v0.9.3 (offline, chat, Kelola)
+node tool/e2e/flows_daftar.js http://localhost:8095 build/e2e  # pendaftaran tiap peran
+node tool/e2e/flows_lain.js http://localhost:8095 build/e2e <publishable key lokal>   # lupa password, STR, jadwal, video
 node tool/e2e/api_v09_test.js http://127.0.0.1:54321 <publishable key lokal>
+bash tool/e2e/push_fn/run.sh                                   # fungsi notifikasi & pengingat
 ```
 
 ---
@@ -447,8 +470,9 @@ Catatan paket gratis Supabase: database 500 MB, Storage 1 GB (± 20 video 50 MB)
 ## Belum termasuk
 
 Rincian dan rencananya ada di [docs/PRD.md](docs/PRD.md) (fase 5–6):
-- Panggilan suara/video konsultasi masih simulasi (perlu layanan WebRTC).
-- Reels bawaan masih konten contoh; video nakes belum punya thumbnail otomatis, komentar, dan jumlah suka dari semua pengguna.
+- Reels bawaan masih konten contoh; perlu video sungguhan dari tim atau nakes.
+- Email kode OTP (lupa password) untuk pengguna umum perlu akun SMTP; alamat kontak resmi belum diisi (`GROWELL_CONTACT`).
+- Mode offline mencakup hasil ukur dan catatan makan. Chat, jadwal, kuis, dan data anak tetap perlu internet.
 - Pencatatan lewat foto (makanan / tinggi-berat anak) dihapus di v0.7; semua data diinput manual.
-- Konten (artikel, aturan status, bank soal 40 soal) masih draf dan perlu ditinjau nakes.
+- Konten (artikel, aturan status, bank soal 100 soal) masih draf dan perlu ditinjau nakes.
 - Build iOS belum dicoba. Kunci rilis APK bersama perlu dibuat sekali oleh tim (lihat [docs/RILIS_APK.md](docs/RILIS_APK.md)).

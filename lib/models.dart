@@ -114,14 +114,23 @@ class Child {
   /// Jalur foto anak di bucket privat `avatars` (`c/<id anak>/...`); null = belum ada foto.
   final String? photoPath;
 
-  Child copyWith({String? photoPath, bool clearPhoto = false, String? name}) => Child(
+  Child copyWith({
+    String? photoPath,
+    bool clearPhoto = false,
+    String? name,
+    Sex? sex,
+    DateTime? birthDate,
+    String? posyandu,
+    String? region,
+  }) =>
+      Child(
         id: id,
         parentId: parentId,
         name: name ?? this.name,
-        sex: sex,
-        birthDate: birthDate,
-        posyandu: posyandu,
-        region: region,
+        sex: sex ?? this.sex,
+        birthDate: birthDate ?? this.birthDate,
+        posyandu: posyandu ?? this.posyandu,
+        region: region ?? this.region,
         photoPath: clearPhoto ? null : (photoPath ?? this.photoPath),
       );
 
@@ -246,7 +255,14 @@ class Article {
 }
 
 class Message {
-  const Message({required this.senderId, required this.text, required this.time});
+  const Message({required this.senderId, required this.text, required this.time, this.id = '', this.imagePath, this.deleted = false});
+  final String id;
+
+  /// Foto di bucket privat `chat-photos` (v0.9.3), jalur `<percakapan>/<pengirim>/...`.
+  final String? imagePath;
+
+  /// Dihapus pengirimnya; [text] berisi keterangan pengganti.
+  final bool deleted;
   final String senderId;
   final String text;
   final DateTime time;
@@ -258,6 +274,8 @@ class ConsultThread {
     required this.parentId,
     required this.doctorId,
     required this.messages,
+    this.parentReadAt,
+    this.doctorReadAt,
   });
 
   final String id;
@@ -265,8 +283,45 @@ class ConsultThread {
   final String doctorId;
   final List<Message> messages;
 
-  ConsultThread withMessage(Message m) =>
-      ConsultThread(id: id, parentId: parentId, doctorId: doctorId, messages: [...messages, m]);
+  /// Terakhir kali percakapan dibuka orang tua / nakes (v0.9.3).
+  final DateTime? parentReadAt;
+  final DateTime? doctorReadAt;
+
+  ConsultThread copyWith({List<Message>? messages, DateTime? parentReadAt, DateTime? doctorReadAt}) => ConsultThread(
+        id: id,
+        parentId: parentId,
+        doctorId: doctorId,
+        messages: messages ?? this.messages,
+        parentReadAt: parentReadAt ?? this.parentReadAt,
+        doctorReadAt: doctorReadAt ?? this.doctorReadAt,
+      );
+
+  ConsultThread withMessage(Message m) => copyWith(messages: [...messages, m]);
+
+  /// Jumlah pesan lawan bicara yang belum dibaca [userId].
+  int unreadFor(String userId) {
+    final readAt = userId == parentId ? parentReadAt : doctorReadAt;
+    return messages.where((m) => m.senderId != userId && !m.deleted && (readAt == null || m.time.isAfter(readAt))).length;
+  }
+}
+
+/// Alasan melaporkan komentar Reels (v0.9.3); nama enum = nilai di database.
+enum ReportReason { salah, kasar, spam, privasi }
+
+extension ReportReasonLabel on ReportReason {
+  String get label => switch (this) {
+        ReportReason.salah => 'Informasi kesehatan yang keliru',
+        ReportReason.kasar => 'Kasar atau menyinggung',
+        ReportReason.spam => 'Iklan atau spam',
+        ReportReason.privasi => 'Membuka data pribadi',
+      };
+}
+
+/// Komentar yang dilaporkan pengguna, untuk ditinjau admin.
+class ReportedComment {
+  const ReportedComment({required this.comment, required this.reasons});
+  final ReelComment comment;
+  final List<ReportReason> reasons;
 }
 
 enum Difficulty { mudah, sedang, sulit }

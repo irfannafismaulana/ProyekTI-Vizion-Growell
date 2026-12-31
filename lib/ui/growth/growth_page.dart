@@ -35,14 +35,44 @@ class GrowthPage extends ConsumerStatefulWidget {
 class _GrowthPageState extends ConsumerState<GrowthPage> {
   Indicator _ind = Indicator.heightForAge;
 
+  Future<void> _delete(Measurement m) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Hapus pengukuran?'),
+        content: Text('Data ${fmtDate(m.date)} (${fmtNum(m.heightCm)} cm, ${fmtNum(m.weightKg)} kg) akan dihapus dari riwayat dan kurva.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Hapus')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    ref.read(measurementsProvider.notifier).remove(m.id);
+    showInfo(context, 'Pengukuran dihapus.');
+  }
+
   @override
   Widget build(BuildContext context) {
-    final child = ref.watch(childrenProvider).firstWhere((c) => c.id == widget.childId);
+    final child = ref.watch(childrenProvider).where((c) => c.id == widget.childId).firstOrNull;
+    if (child == null) {
+      return Scaffold(appBar: AppBar(), body: const EmptyState(icon: Icons.child_care, text: 'Data anak tidak ditemukan.'));
+    }
     final ms = ref.watch(childMeasurementsProvider(child.id));
     final last = ms.lastOrNull;
     final sex = child.sex == Sex.female ? 'Perempuan' : 'Laki-laki';
     return Scaffold(
-      appBar: AppBar(title: Text('Pertumbuhan ${child.name}')),
+      appBar: AppBar(
+        title: Text('Pertumbuhan ${child.name}'),
+        actions: [
+          if (!widget.readOnly)
+            IconButton(
+              tooltip: 'Ubah data anak',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => context.push('/child/${child.id}/edit'),
+            ),
+        ],
+      ),
       floatingActionButton: widget.readOnly
           ? null
           : FloatingActionButton.extended(
@@ -107,7 +137,13 @@ class _GrowthPageState extends ConsumerState<GrowthPage> {
               padding: const EdgeInsets.symmetric(horizontal: GwSpace.s4, vertical: GwSpace.s2),
               child: Column(children: [
                 for (var k = 0; k < ms.length; k++)
-                  _HistoryRow(m: ms[ms.length - 1 - k], first: k == 0, last: k == ms.length - 1),
+                  _HistoryRow(
+                    m: ms[ms.length - 1 - k],
+                    first: k == 0,
+                    last: k == ms.length - 1,
+                    onEdit: widget.readOnly ? null : () => showMeasurementDialog(context, child, editing: ms[ms.length - 1 - k]),
+                    onDelete: widget.readOnly ? null : () => _delete(ms[ms.length - 1 - k]),
+                  ),
               ]),
             ),
         ],
@@ -118,11 +154,13 @@ class _GrowthPageState extends ConsumerState<GrowthPage> {
 
 /// Satu baris garis waktu: tanggal di kiri, titik pada garis ukur, angka & status di kanan.
 class _HistoryRow extends StatelessWidget {
-  const _HistoryRow({required this.m, required this.first, required this.last});
+  const _HistoryRow({required this.m, required this.first, required this.last, this.onEdit, this.onDelete});
 
   final Measurement m;
   final bool first;
   final bool last;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -171,6 +209,18 @@ class _HistoryRow extends StatelessWidget {
           ),
         ),
         Center(child: StatusBadge(s.label, tone)),
+        if (onEdit != null)
+          Center(
+            child: PopupMenuButton<VoidCallback?>(
+              tooltip: 'Ubah atau hapus pengukuran ${fmtDate(m.date)}',
+              icon: const Icon(Icons.more_vert, color: GwColors.textMuted),
+              onSelected: (f) => f?.call(),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: onEdit, child: const Text('Perbaiki')),
+                PopupMenuItem(value: onDelete, child: const Text('Hapus')),
+              ],
+            ),
+          ),
       ]),
     );
   }

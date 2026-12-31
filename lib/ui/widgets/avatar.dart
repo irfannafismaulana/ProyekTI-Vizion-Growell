@@ -124,8 +124,9 @@ class PhotoRemoved extends PhotoChoice {
   const PhotoRemoved();
 }
 
-Future<PickedBytes?> _pick(ImageSource source) async {
-  final x = await ImagePicker().pickImage(source: source, maxWidth: 800, maxHeight: 800, imageQuality: 85);
+/// Ambil satu foto, diperkecil agar sisi terpanjangnya paling besar [maxSide] piksel.
+Future<PickedBytes?> pickPhoto(ImageSource source, {double maxSide = 800}) async {
+  final x = await ImagePicker().pickImage(source: source, maxWidth: maxSide, maxHeight: maxSide, imageQuality: 85);
   if (x == null) return null;
   final bytes = await x.readAsBytes();
   final name = x.name.contains('.') ? x.name : '${x.name}.jpg';
@@ -140,7 +141,7 @@ Future<PhotoChoice?> showPhotoSheet(BuildContext context, {required String title
     builder: (c) {
       Future<void> pick(ImageSource s) async {
         try {
-          final f = await _pick(s);
+          final f = await pickPhoto(s);
           if (f != null && c.mounted) Navigator.pop(c, PhotoPicked(f));
         } catch (_) {
           if (c.mounted) {

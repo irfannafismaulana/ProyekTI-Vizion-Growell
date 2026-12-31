@@ -9,13 +9,13 @@ const SARAH = '10000000-0000-4000-8000-000000000014';
 
 const plan = {
   rani: ['/app', '/app?tab=1', '/app?tab=2', '/app?tab=3', '/notifications', '/assistant', '/reminders', '/settings', '/privacy', '/terms',
-    '/child/new', '/child/c_abiyu', '/child/c_alya', '/child/c_abiyu/measure', '/child/c_abiyu/food/manual', '/child/c_abiyu/nutrition',
+    '/child/new', '/child/c_abiyu', '/child/c_alya', '/child/c_abiyu/edit', '/child/c_abiyu/measure', '/child/c_abiyu/food/manual', '/child/c_abiyu/nutrition',
     '/child/c_abiyu/recipes', '/recipe/bubur_hati', '/articles', '/article/a1', '/consult/note/n_seed', '/consult/t_seed',
     `/call/${SARAH}`, `/call/${SARAH}?video=1`, '/quiz', '/quiz/create', '/quiz/join', '/quiz/leaderboard'],
   wulan: ['/app', '/child/c_gilang', '/notifications'],
   dina: ['/app', '/app?tab=1', '/app?tab=2', '/app?tab=3', '/quiz/leaderboard', '/articles'],
-  sarah: ['/app', '/app?tab=1', '/app?tab=2', '/app?tab=3', '/settings', '/nakes/child/c_gilang', '/nakes/note/t_seed', '/nakes/videos/new', '/consult/t_seed'],
-  admin: ['/app', '/admin', '/settings'],
+  sarah: ['/app', '/app?tab=1', '/app?tab=2', '/app?tab=3', '/settings', '/notifications', '/nakes/child/c_gilang', '/nakes/note/t_seed', '/nakes/videos/new', '/consult/t_seed'],
+  admin: ['/app', '/app?tab=1', '/app?tab=2', '/app?tab=3', '/admin', '/settings'],
   candra: ['/pending'],
   dewi: ['/pending'],
 };
@@ -34,10 +34,14 @@ async function acceptConsent(p) {
 
 (async () => {
   const b = await launch(9611);
-  const report = [];
+  console.log(`Versi yang diuji: ${(await (await fetch(BASE + '/version.json')).json()).version}`);
+  const report = [], reports = [];
   let problems = 0;
   try {
-    for (const [user, routes] of Object.entries(plan)) {
+    // Tiap peran punya konteks browser sendiri: dijalankan 3 sekaligus.
+    const visit = async ([user, routes]) => {
+      const report = [];
+      reports.push(report);
       const p = await newPage(b);
       await loginForm(p, BASE, `${user}@demo.id`, PASS);
       const consent = await acceptConsent(p);
@@ -45,7 +49,7 @@ async function acceptConsent(p) {
       const loggedIn = !hash.startsWith('#/login');
       if (!loggedIn) problems++;
       report.push(`\n== ${user} (login ${loggedIn ? 'ok' : 'GAGAL'}${consent ? ', persetujuan diisi' : ''})`);
-      if (!loggedIn) { await p.shot(path.join(OUT, `login_${user}.png`)); continue; }
+      if (!loggedIn) { await p.shot(path.join(OUT, `login_${user}.png`)); return; }
       for (const r of routes) {
         const before = p.errors.length;
         await p.go(r);
@@ -67,7 +71,9 @@ async function acceptConsent(p) {
         if (!blocked) problems++;
         report.push(`${blocked ? 'ok     ' : 'MASALAH'} (dilarang) ${r} → ${h}`);
       }
-    }
+    };
+    const todo = Object.entries(plan);
+    await Promise.all([1, 2, 3].map(async () => { while (todo.length) await visit(todo.shift()); }));
     // Halaman publik tanpa login.
     const anon = await newPage(b);
     await anon.open(`${BASE}/?zoom=100#/login`);
@@ -92,7 +98,7 @@ async function acceptConsent(p) {
   } finally {
     b.close();
   }
-  console.log(report.join('\n'));
+  console.log([...reports.flat(), ...report].join('\n'));
   console.log(`\n${problems} masalah`);
   process.exit(problems ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

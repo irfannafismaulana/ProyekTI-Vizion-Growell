@@ -194,7 +194,7 @@ void main() {
       expect(find.text('Data anak'), findsOneWidget);
       expect(find.text('Ganti kata sandi'), findsOneWidget);
       expect(find.text('Pengingat jadwal'), findsOneWidget);
-      expect(find.text('Growell versi 0.9.1'), findsOneWidget);
+      expect(find.text('Growell versi 0.9.3'), findsOneWidget);
       expect(find.textContaining('prototype'), findsNothing);
 
       await tester.tap(find.text('Ganti kata sandi'));

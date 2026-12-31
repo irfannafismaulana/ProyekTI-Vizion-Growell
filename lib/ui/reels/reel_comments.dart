@@ -25,6 +25,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
   bool _loading = true;
   bool _sending = false;
   String? _error;
+  String? _info;
 
   @override
   void initState() {
@@ -71,6 +72,27 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
     } catch (e) {
       if (mounted) setState(() => _error = _msg(e));
     }
+  }
+
+  Future<void> _report(AppUser me, ReelComment c) async {
+    final reason = await showDialog<ReportReason>(
+      context: context,
+      builder: (d) => SimpleDialog(title: const Text('Laporkan komentar'), children: [
+        for (final r in ReportReason.values) SimpleDialogOption(onPressed: () => Navigator.pop(d, r), child: Text(r.label)),
+      ]),
+    );
+    if (reason == null || !mounted) return;
+    String? error;
+    try {
+      await ref.read(reportedCommentsProvider.notifier).report(me: me, c: c, reason: reason);
+    } catch (e) {
+      error = _msg(e);
+    }
+    if (!mounted) return;
+    setState(() {
+      _error = error;
+      _info = error == null ? 'Laporan dikirim ke admin. Terima kasih.' : null;
+    });
   }
 
   static String _ago(DateTime t) {
@@ -134,6 +156,12 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                                   Text(c.body, style: GwText.bodyM.copyWith(color: GwColors.textSecondary)),
                                 ]),
                               ),
+                              if (me != null && !mine && !mod)
+                                IconButton(
+                                  tooltip: 'Laporkan komentar',
+                                  onPressed: () => _report(me, c),
+                                  icon: const Icon(Icons.flag_outlined, color: GwColors.textMuted),
+                                ),
                               if (me != null && (mine || mod))
                                 IconButton(
                                   tooltip: mine ? 'Hapus komentar' : 'Hapus komentar (moderasi)',
@@ -144,6 +172,11 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                           },
                         ),
             ),
+            if (_info != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(GwSpace.screen, GwSpace.s2, GwSpace.screen, 0),
+                child: Text(_info!, style: GwText.caption.copyWith(color: GwColors.normalFg)),
+              ),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(GwSpace.screen, GwSpace.s2, GwSpace.screen, 0),

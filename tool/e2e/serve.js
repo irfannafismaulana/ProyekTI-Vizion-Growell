@@ -3,6 +3,8 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const root = path.resolve(process.argv[2] || 'build/web');
+// Build yang tidak lengkap (mis. cache Flutter rusak) ditolak di awal.
+if (!fs.existsSync(path.join(root, 'assets/FontManifest.json'))) { console.error('Build web tidak lengkap (huruf/gambar tidak ada). Hapus build/web dan .dart_tool/flutter_build, lalu build ulang.'); process.exit(1); }
 const port = +(process.argv[3] || 8095);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.otf': 'font/otf', '.ttf': 'font/ttf', '.css': 'text/css', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.bin': 'application/octet-stream' };

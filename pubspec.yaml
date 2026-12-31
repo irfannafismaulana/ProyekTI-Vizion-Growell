@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.9.1+10
+version: 0.9.3+13
 
 environment:
   sdk: ^3.11.4
@@ -51,6 +51,9 @@ dependencies:
   # Pengingat terjadwal di HP (TC-13). v21 = versi terbaru yang mendukung Flutter 3.41 & AGP 8.11.
   flutter_local_notifications: ^21.0.0
   timezone: any
+  # Mode offline: salinan data & antrean catatan (v0.9.3). Sudah dipakai supabase_flutter.
+  shared_preferences: ^2.5.0
+  http: ^1.6.0
   share_plus: ^13.3.1
 
 dev_dependencies:

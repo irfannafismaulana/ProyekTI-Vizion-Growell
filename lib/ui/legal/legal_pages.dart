@@ -32,9 +32,9 @@ final _privacy = <_Section>[
   const _Section('Data yang kami kumpulkan', [
     'Akun: nama, email, peran (orang tua, remaja, tenaga kesehatan), dan foto profil bila Anda memasangnya.',
     'Data anak (diisi orang tua): nama, jenis kelamin, tanggal lahir, posyandu, hasil timbang dan ukur, catatan makan, dan foto anak bila dipasang.',
-    'Konsultasi: pesan, catatan konsultasi, jadwal kontrol, dan rekomendasi gizi dari tenaga kesehatan.',
+    'Konsultasi: pesan dan foto yang dikirim, catatan konsultasi, jadwal kontrol, dan rekomendasi gizi dari tenaga kesehatan.',
     'Tenaga kesehatan: nomor dan dokumen STR, profesi, dan tempat praktik untuk verifikasi.',
-    'Aktivitas aplikasi: skor kuis, lencana, artikel yang disimpan, suka dan komentar pada Reels.',
+    'Aktivitas aplikasi: skor kuis, lencana, artikel yang disimpan, suka, komentar, dan laporan komentar pada Reels.',
   ]),
   const _Section('Untuk apa data dipakai', [
     'Menghitung status pertumbuhan anak dengan standar WHO (Permenkes No. 2 Tahun 2020) dan menampilkan peringatan risiko stunting, gizi lebih, atau obesitas.',
@@ -51,7 +51,7 @@ final _privacy = <_Section>[
     'Data dan foto anak: orang tuanya, tenaga kesehatan yang STR-nya sudah diverifikasi, dan admin. Orang tua lain tidak dapat melihatnya.',
     'Isi konsultasi: hanya orang tua dan tenaga kesehatan dalam percakapan tersebut.',
     'Profil tenaga kesehatan terverifikasi (nama, profesi, tempat praktik, foto) terlihat oleh pengguna agar bisa dipilih untuk konsultasi.',
-    'Komentar Reels terlihat oleh semua pengguna yang masuk, beserta nama penulisnya.',
+    'Komentar Reels terlihat oleh semua pengguna yang masuk, beserta nama penulisnya. Bila Anda melaporkan komentar, hanya admin yang melihat laporannya.',
   ]),
   const _Section('Layanan pihak lain yang kami pakai', [
     'Supabase: penyimpanan database, berkas, dan login (server di Singapura). Data dikirim terenkripsi (HTTPS).',
@@ -61,10 +61,11 @@ final _privacy = <_Section>[
   ]),
   const _Section('Penyimpanan & keamanan', [
     'Akses dibatasi per peran di server (Row Level Security). Foto dan dokumen STR disimpan di penyimpanan privat dan hanya dibuka lewat tautan sementara.',
+    'Agar tetap bisa dibaca tanpa internet, HP orang tua menyimpan salinan data terakhir akunnya. Salinan dihapus saat Anda keluar dari akun; catatan yang belum terkirim disimpan sampai Anda masuk lagi. Pakai kunci layar, dan keluar dari akun bila HP dipakai bersama.',
     'Data disimpan selama akun Anda aktif. Saat akun dihapus, data akun, data anak, konsultasi, dan berkas Anda ikut dihapus permanen.',
   ]),
   _Section('Hak Anda', [
-    'Melihat dan memperbaiki data: menu Pengaturan → Data diri, dan halaman data tiap anak.',
+    'Melihat dan memperbaiki data: menu Pengaturan → Data diri, dan ikon pensil di halaman pertumbuhan tiap anak. Data anak dan hasil ukur dapat diperbaiki atau dihapus.',
     'Menghapus akun dan seluruh datanya: menu Pengaturan → Hapus akun. Ini juga cara menarik persetujuan.',
     'Bertanya atau mengajukan keberatan tentang pemrosesan data: $_contactLine',
   ]),

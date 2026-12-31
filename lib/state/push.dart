@@ -22,6 +22,9 @@ class FirebaseConfig {
 /// Pesan push yang diterima saat aplikasi terbuka.
 typedef PushHandler = void Function(String title, String body, String? route);
 
+/// Notifikasi diketuk pengguna; [coldStart] = aplikasi dibuka dari keadaan tertutup.
+typedef PushOpenHandler = void Function(String route, {required bool coldStart});
+
 /// Daftarkan perangkat ke FCM dan simpan tokennya di tabel `push_tokens`.
 class PushService {
   PushService._();
@@ -31,9 +34,10 @@ class PushService {
   String? _token;
   StreamSubscription<RemoteMessage>? _onMessage;
   StreamSubscription<String>? _onRefresh;
+  StreamSubscription<RemoteMessage>? _onOpened;
 
   /// Dipanggil setelah login (mode database). Tidak melempar galat: push bersifat opsional.
-  Future<void> register(SupabaseClient client, {required PushHandler onForeground}) async {
+  Future<void> register(SupabaseClient client, {required PushHandler onForeground, required PushOpenHandler onOpen}) async {
     if (!FirebaseConfig.configured) return;
     try {
       if (!_initialized) {
@@ -48,6 +52,10 @@ class PushService {
         _initialized = true;
       }
       final fm = FirebaseMessaging.instance;
+      // Ketukan pada notifikasi (Android). Di web ditangani web/firebase-messaging-sw.js.
+      await _onOpened?.cancel();
+      _onOpened = FirebaseMessaging.onMessageOpenedApp.listen((m) => _open(m, onOpen, coldStart: false));
+      _open(await fm.getInitialMessage(), onOpen, coldStart: true);
       final perm = await fm.requestPermission();
       if (perm.authorizationStatus == AuthorizationStatus.denied) return;
       // Token registrasi klasik: dikirim lewat FCM HTTP v1 `message.token` (supabase/functions/_shared/fcm.ts).
@@ -70,6 +78,11 @@ class PushService {
     }
   }
 
+  void _open(RemoteMessage? m, PushOpenHandler onOpen, {required bool coldStart}) {
+    final route = m?.data['route'];
+    if (route is String && route.startsWith('/')) onOpen(route, coldStart: coldStart);
+  }
+
   Future<void> _save(SupabaseClient client, String token) async {
     _token = token;
     final platform = kIsWeb ? 'web' : (defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android');
@@ -82,6 +95,7 @@ class PushService {
     _token = null;
     await _onMessage?.cancel();
     await _onRefresh?.cancel();
+    await _onOpened?.cancel();
     if (t == null) return;
     try {
       await client.rpc('unregister_push_token', params: {'p_token': t});

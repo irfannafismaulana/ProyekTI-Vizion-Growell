@@ -1,12 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/zscore.dart';
 import '../data/content.dart';
-import '../data/seed.dart';
 import '../models.dart';
 import '../state/providers.dart';
+import 'admin/admin_manage.dart';
 import 'admin_pages.dart';
 import 'common.dart';
 import 'consult_pages.dart';
@@ -60,6 +62,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         Role.health => const [],
         Role.admin => const [
             _Tab('Verifikasi', Icons.verified_user_outlined, Icons.verified_user, AdminPage(embedded: true)),
+            _Tab('Kelola', Icons.tune_outlined, Icons.tune, AdminManagePage()),
             _Tab('Profil', Icons.person_outline, Icons.person, ProfilePage()),
           ],
       };
@@ -257,19 +260,51 @@ class AppNotification {
   final String? route;
 }
 
+/// Pemberitahuan nakes (v0.9.3): sesi 24 jam ke depan dan orang tua yang menunggu balasan.
+List<AppNotification> _nakesNotifications(Ref ref, AppUser me) {
+  final now = DateTime.now();
+  final names = {for (final u in ref.watch(usersProvider)) u.id: u.name};
+  final kids = {for (final c in ref.watch(childrenProvider)) c.id: c.name};
+  final soon = ref
+      .watch(appointmentsProvider)
+      .where((a) =>
+          a.doctorId == me.id &&
+          a.status == VisitStatus.terjadwal &&
+          a.date.isAfter(now) &&
+          a.date.difference(now) <= const Duration(hours: 24))
+      .toList()
+    ..sort((a, b) => a.date.compareTo(b.date));
+  final waiting = ref
+      .watch(consultProvider)
+      .where((t) => t.doctorId == me.id && t.messages.isNotEmpty && t.messages.last.senderId == t.parentId);
+  return [
+    for (final a in soon)
+      AppNotification(Icons.event_available, '${a.kind.label} ${kids[a.childId] ?? 'anak binaan'}',
+          '${fmtDmy(a.date)} pukul ${fmtTime(a.date)} · ${a.location}', '/app?tab=1'),
+    for (final t in waiting)
+      AppNotification(Icons.mark_chat_unread_outlined, '${names[t.parentId] ?? 'Orang tua'} menunggu balasan', t.messages.last.text, '/consult/${t.id}'),
+  ];
+}
+
 /// Pengingat jadwal kontrol dan jadwal timbang bulanan (ER-1.4, versi dalam aplikasi).
 final notificationsProvider = Provider<List<AppNotification>>((ref) {
   final user = ref.watch(currentUserProvider);
+  if (user != null && user.isVerifiedHealth) return _nakesNotifications(ref, user);
   if (user == null || user.role != Role.parent) return const [];
   final users = ref.watch(usersProvider);
   final kids = ref.watch(childrenProvider).where((c) => c.parentId == user.id);
   final now = DateTime.now();
-  final list = <AppNotification>[];
+  final list = <AppNotification>[
+    for (final t in ref.watch(consultProvider))
+      if (t.parentId == user.id && t.unreadFor(user.id) > 0)
+        AppNotification(Icons.mark_chat_unread_outlined, 'Pesan baru dari ${users.where((u) => u.id == t.doctorId).firstOrNull?.name ?? 'tenaga kesehatan'}',
+            t.messages.last.text, '/consult/${t.id}'),
+  ];
   for (final c in kids) {
     final a = ref.watch(nextAppointmentProvider(c.id));
     if (a != null) {
       final doc = users.where((u) => u.id == a.doctorId).firstOrNull;
-      list.add(AppNotification(Icons.event_available, 'Jadwal kontrol ${c.name}',
+      list.add(AppNotification(Icons.event_available, 'Jadwal ${a.kind.label.toLowerCase()} ${c.name}',
           '${fmtDmy(a.date)} pukul ${fmtTime(a.date)} dengan ${doc?.name ?? 'dokter'}.', '/consult/${_threadOf(ref, user.id, a.doctorId) ?? ''}'));
     }
     final last = ref.watch(childMeasurementsProvider(c.id)).lastOrNull;
@@ -319,13 +354,13 @@ class NotificationsPage extends ConsumerWidget {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(n.title, style: const TextStyle(fontWeight: FontWeight.w700, color: textDark)),
                         const SizedBox(height: 2),
-                        Text(n.text, style: const TextStyle(color: textGray)),
+                        Text(n.text, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: textGray)),
                       ]),
                     ),
                   ]),
                 ),
               const SizedBox(height: GwSpace.s2),
-              OutlinedButton.icon(
+              if (ref.watch(currentUserProvider)?.role == Role.parent) OutlinedButton.icon(
                 onPressed: () => context.push('/reminders'),
                 icon: const Icon(Icons.alarm_add_rounded),
                 label: const Text('Atur pengingat jadwal'),
@@ -395,7 +430,10 @@ class TeenHome extends ConsumerWidget {
 
 // ---------------------------------------------------------------- Tambah data anak
 class AddChildPage extends ConsumerStatefulWidget {
-  const AddChildPage({super.key});
+  const AddChildPage({super.key, this.childId});
+
+  /// Diisi = mengubah data anak yang sudah ada.
+  final String? childId;
   @override
   ConsumerState<AddChildPage> createState() => _AddChildPageState();
 }
@@ -404,7 +442,73 @@ class _AddChildPageState extends ConsumerState<AddChildPage> {
   final _name = TextEditingController();
   Sex? _sex;
   DateTime? _birth;
-  String _posyandu = posyanduList.first;
+  late String _posyandu = ref.read(posyanduProvider).keys.first;
+  Child? _old;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _old = ref.read(childrenProvider).where((c) => c.id == widget.childId).firstOrNull;
+    if (_old case final c?) {
+      _name.text = c.name;
+      _sex = c.sex;
+      _birth = c.birthDate;
+      _posyandu = c.posyandu;
+    }
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  /// Jalankan perubahan yang menunggu server; tombol nonaktif selama berjalan.
+  Future<bool> _run(Future<void> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+      return true;
+    } catch (e) {
+      if (mounted) showError(context, e is ArgumentError || e is AccessDenied ? e : ArgumentError(describeBackendError(e)));
+      return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _update(Child old) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final me = ref.read(currentUserProvider)!;
+    final ok = await _run(() => ref
+        .read(childrenProvider.notifier)
+        .edit(me: me, childId: old.id, name: _name.text, sex: _sex!, birthDate: _birth!, posyandu: _posyandu));
+    if (!ok || !mounted) return;
+    messenger.showSnackBar(const SnackBar(content: Text('Data anak diperbarui.')));
+    popOrGo(context);
+  }
+
+  Future<void> _delete(Child old) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Hapus data ${old.name}?'),
+        content: const Text('Riwayat pertumbuhan, catatan makan, jadwal, rekomendasi, dan catatan konsultasi anak ini ikut terhapus permanen.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Hapus permanen')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final me = ref.read(currentUserProvider)!;
+    final done = await _run(() => ref.read(childrenProvider.notifier).remove(me: me, childId: old.id));
+    if (!done || !mounted) return;
+    messenger.showSnackBar(SnackBar(content: Text('Data ${old.name} dihapus.')));
+    context.go('/app');
+  }
 
   void _save() {
     final user = ref.read(currentUserProvider)!;
@@ -412,8 +516,12 @@ class _AddChildPageState extends ConsumerState<AddChildPage> {
     if (_birth == null) return showError(context, ArgumentError('Pilih tanggal lahir anak.'));
     if (_sex == null) return showError(context, ArgumentError('Pilih jenis kelamin anak.'));
     final days = ageInDays(_birth!, DateTime.now());
-    if (days > maxAgeDays) {
+    if (days > maxAgeDays && _birth != _old?.birthDate) {
       return showError(context, ArgumentError('Growell memantau baduta 0–24 bulan. Anak ini berusia ${fmtAge(days)}.'));
+    }
+    if (_old case final old?) {
+      _update(old);
+      return;
     }
     final c = ref.read(childrenProvider.notifier).add(parentId: user.id, name: _name.text, sex: _sex!, birthDate: _birth!, posyandu: _posyandu);
     ref.read(selectedChildProvider.notifier).select(c.id);
@@ -465,7 +573,7 @@ class _AddChildPageState extends ConsumerState<AddChildPage> {
 
     return Scaffold(
       backgroundColor: pageBg,
-      appBar: AppBar(title: const Text('Tambah Data Anak')),
+      appBar: AppBar(title: Text(_old == null ? 'Tambah Data Anak' : 'Ubah Data Anak')),
       body: ListView(padding: const EdgeInsets.fromLTRB(22, 4, 22, 32), children: [
         label('Nama Anak'),
         TextField(controller: _name, decoration: _dec('Isi nama anak')),
@@ -475,7 +583,12 @@ class _AddChildPageState extends ConsumerState<AddChildPage> {
           controller: TextEditingController(text: _birth == null ? '' : fmtDmy(_birth!)),
           decoration: _dec('dd/mm/yyyy', suffix: const Icon(Icons.calendar_today_outlined)),
           onTap: () async {
-            final d = await showDatePicker(context: context, firstDate: DateTime(now.year - 3), lastDate: now, initialDate: _birth ?? now);
+            final d = await showDatePicker(
+              context: context,
+              firstDate: DateTime(math.min(now.year - 3, _birth?.year ?? now.year)),
+              lastDate: now,
+              initialDate: _birth ?? now,
+            );
             if (d != null) setState(() => _birth = d);
           },
         ),
@@ -486,13 +599,29 @@ class _AddChildPageState extends ConsumerState<AddChildPage> {
           isExpanded: true,
           initialValue: _posyandu,
           decoration: _dec(''),
-          items: [for (final p in posyanduList) DropdownMenuItem(value: p, child: Text('$p (${regionOfPosyandu[p]})'))],
+          items: [
+            for (final p in {...ref.watch(posyanduProvider).keys, _posyandu})
+              DropdownMenuItem(value: p, child: Text('$p (${ref.watch(posyanduProvider)[p] ?? '-'})')),
+          ],
           onChanged: (v) => setState(() => _posyandu = v!),
         ),
         const SizedBox(height: 8),
         const Text('Cakupan pemantauan: baduta usia 0–24 bulan.', style: TextStyle(fontSize: 12.5, color: textGray)),
         const SizedBox(height: 28),
-        PrimaryButton('Simpan Anak', onPressed: _save),
+        if (_old != null) ...[
+          Text('Mengubah tanggal lahir atau jenis kelamin menghitung ulang status semua pengukuran.',
+              style: GwText.caption.copyWith(color: GwColors.textMuted)),
+          const SizedBox(height: GwSpace.s3),
+        ],
+        PrimaryButton(_old == null ? 'Simpan Anak' : 'Simpan Perubahan', onPressed: _busy ? null : _save),
+        if (_old case final old?) ...[
+          const SizedBox(height: GwSpace.s3),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: GwColors.kurangFg),
+            onPressed: _busy ? null : () => _delete(old),
+            child: const Text('Hapus data anak'),
+          ),
+        ],
       ]),
     );
   }

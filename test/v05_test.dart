@@ -62,7 +62,7 @@ void main() {
 
       await tester.tap(find.text('Ubah Data'));
       await tester.pumpAndSettle();
-      expect(c.read(childMeasurementsProvider('c_abiyu')).length, before, reason: 'hasil sebelumnya dihapus saat diubah');
+      expect(c.read(childMeasurementsProvider('c_abiyu')).length, before + 1, reason: 'data tersimpan tidak hilang selama diperbaiki (v0.9.3)');
       await tester.enterText(find.byType(TextField).at(1), '7,4');
       await tester.pump();
       await tester.tap(find.text('Simpan Data'));

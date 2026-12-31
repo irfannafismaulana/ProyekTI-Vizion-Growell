@@ -12,6 +12,7 @@ import '../models.dart';
 import '../state/providers.dart';
 import '../util/save_file.dart';
 import 'common.dart';
+import 'consult/chat_parts.dart';
 
 export 'consult/call_page.dart' show CallPage;
 export 'consult/consult_home.dart' show ConsultHome;
@@ -79,6 +80,7 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
     final other = users.firstWhere((u) => u.id == (me.id == t.parentId ? t.doctorId : t.parentId));
     final isParent = me.id == t.parentId;
     final notes = ref.watch(consultNotesProvider).where((n) => n.threadId == t.id).toList();
+    markReadAfterBuild(ref, me: me, thread: t);
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -110,7 +112,7 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
       ),
       body: Column(children: [
         Expanded(
-          child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 16), children: [
+          child: LatestFirstList(children: [
             for (final n in notes)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -121,8 +123,11 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
                   action: TextButton(onPressed: () => context.push('/consult/note/${n.id}'), child: const Text('Lihat detail')),
                 ),
               ),
-            if (t.messages.isEmpty && isParent) _Incoming('Halo, ada yang bisa saya bantu? (pesan otomatis)', null),
-            for (final m in t.messages) m.senderId == me.id ? _Outgoing(m.text, m.time) : _Incoming(m.text, m.time),
+            if (t.messages.isEmpty && isParent) _Incoming(Text('Halo, ada yang bisa saya bantu? (pesan otomatis)', style: GwText.bodyL.copyWith(color: GwColors.textPrimary)), null),
+            for (final m in t.messages)
+              m.senderId == me.id
+                  ? _Outgoing(MessageContent(message: m, threadId: t.id, me: me, color: GwColors.onBrand, linkColor: GwColors.onBrand), m.time)
+                  : _Incoming(MessageContent(message: m, threadId: t.id, me: me, color: GwColors.textPrimary, linkColor: GwColors.brand), m.time),
           ]),
         ),
         Container(
@@ -131,6 +136,7 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
           child: SafeArea(
             top: false,
             child: Row(children: [
+              ChatPhotoButton(threadId: t.id),
               Expanded(
                 child: TextField(
                   controller: _text,
@@ -165,8 +171,8 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
 }
 
 class _Incoming extends StatelessWidget {
-  const _Incoming(this.text, this.time);
-  final String text;
+  const _Incoming(this.content, this.time);
+  final Widget content;
   final DateTime? time;
   @override
   Widget build(BuildContext context) => Align(
@@ -175,7 +181,7 @@ class _Incoming extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 300),
           margin: const EdgeInsets.fromLTRB(16, 8, 0, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            LinkText(text, style: GwText.bodyL.copyWith(color: GwColors.textPrimary), linkColor: GwColors.brand),
+            content,
             if (time != null) Text(fmtTime(time!), style: const TextStyle(fontSize: 11, color: Color(0xFF8E9C96))),
           ]),
         ),
@@ -183,8 +189,8 @@ class _Incoming extends StatelessWidget {
 }
 
 class _Outgoing extends StatelessWidget {
-  const _Outgoing(this.text, this.time);
-  final String text;
+  const _Outgoing(this.content, this.time);
+  final Widget content;
   final DateTime time;
   @override
   Widget build(BuildContext context) => Align(
@@ -203,7 +209,7 @@ class _Outgoing extends StatelessWidget {
             ),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            LinkText(text, style: GwText.bodyL.copyWith(color: GwColors.onBrand), linkColor: GwColors.onBrand),
+            content,
             Text(fmtTime(time), style: const TextStyle(fontSize: 11, color: Colors.white70)),
           ]),
         ),

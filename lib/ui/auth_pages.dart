@@ -244,9 +244,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (err != null) return showError(context, ArgumentError(err));
-    // Persetujuan yang dicentang saat daftar langsung dicatat (bila sudah masuk).
+    // Mode lokal: catat persetujuan yang dicentang (mode database: dicatat di register()).
     final me = ref.read(currentUserProvider);
-    if (me != null) {
+    if (me != null && me.consentVersion != consentVersion) {
       try {
         await ref.read(usersProvider.notifier).acceptConsent(me);
       } catch (_) {

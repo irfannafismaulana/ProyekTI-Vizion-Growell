@@ -177,10 +177,48 @@ void main() {
     });
   });
 
+  group('Notifikasi diketuk membuka halamannya (v0.9.2)', () {
+    testWidgets('aplikasi sudah terbuka; ketukan kedua tidak menumpuk halaman', (tester) async {
+      final c = await pumpApp(tester, loginAs: 'u_rani');
+      final router = c.read(routerProvider);
+      for (var i = 0; i < 2; i++) {
+        c.read(pushRouteProvider.notifier).open('/notifications');
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/notifications');
+        expect(c.read(pushRouteProvider), isNull);
+      }
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/app');
+    });
+
+    testWidgets('aplikasi dibuka dari notifikasi (rute terisi sebelum tampilan siap)', (tester) async {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c.read(sessionProvider.notifier).loginAs('u_rani');
+      c.read(pushRouteProvider.notifier).open('/notifications');
+      await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const GrowellApp()));
+      await tester.pumpAndSettle();
+      expect(c.read(routerProvider).state.uri.path, '/notifications');
+    });
+
+    testWidgets('halaman peran lain dan pengguna yang sudah keluar tetap ditolak', (tester) async {
+      final c = await pumpApp(tester, loginAs: 'u_rani');
+      c.read(pushRouteProvider.notifier).open('/admin');
+      await tester.pumpAndSettle();
+      expect(c.read(routerProvider).state.uri.path, '/app');
+      c.read(sessionProvider.notifier).forget();
+      await tester.pumpAndSettle();
+      c.read(pushRouteProvider.notifier).open('/notifications');
+      await tester.pumpAndSettle();
+      expect(c.read(routerProvider).state.uri.path, '/login');
+    });
+  });
+
   group('Tidak ada sisa "khusus uji" (v0.9)', () {
     test('build standar = rilis', () {
       expect(demoBuild, isFalse);
-      expect(appVersion, '0.9.1');
+      expect(appVersion, '0.9.3');
     });
 
     test('data contoh tanpa label "Contoh" dan tanpa pemain bot di papan skor', () {

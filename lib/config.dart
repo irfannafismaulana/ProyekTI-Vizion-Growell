@@ -12,11 +12,11 @@ const demoBuild = bool.fromEnvironment('GROWELL_DEMO');
 final showDemoProvider = Provider<bool>((ref) => demoBuild || ref.watch(backendProvider) == null);
 
 /// Versi aplikasi yang ditampilkan di Pengaturan (samakan dengan pubspec.yaml).
-const appVersion = '0.9.1';
+const appVersion = '0.9.3';
 
 /// Versi Kebijakan Privasi & Syarat Penggunaan. Naikkan bila isinya berubah:
 /// pengguna akan diminta menyetujui ulang.
-const consentVersion = '2026-12-31';
+const consentVersion = '2026-12-31b';
 
 /// Kontak resmi pengelola untuk pertanyaan privasi (email/telepon). Diisi saat build:
 /// `--dart-define=GROWELL_CONTACT=...`. Kosong = arahkan ke admin lewat aplikasi.

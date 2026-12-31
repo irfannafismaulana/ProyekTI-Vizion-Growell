@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../data/seed.dart' show posyanduList, regionOfPosyandu;
 import '../../state/providers.dart';
+import '../home_pages.dart' show notificationsProvider;
 import '../settings/settings_page.dart';
 import '../theme/theme.dart';
 import '../video_pages.dart' show NakesVideosPage;
+import '../widgets/widgets.dart' show IconCircle;
 import 'nakes_children.dart';
 import 'nakes_comm.dart';
 import 'nakes_data.dart';
@@ -41,9 +42,16 @@ class _NakesHomeState extends ConsumerState<NakesHome> {
         .watch(consultProvider)
         .where((t) => t.doctorId == me.id && t.messages.isNotEmpty && t.messages.last.senderId == t.parentId)
         .length;
+    final notifications = ref.watch(notificationsProvider).length;
     return NakesPage(
       title: _titles[_tab],
       onProfileTap: () => context.push('/settings'),
+      action: Badge(
+        isLabelVisible: notifications > 0,
+        label: Text('$notifications'),
+        backgroundColor: GwColors.danger,
+        child: IconCircle(Icons.notifications_none_rounded, tooltip: 'Notifikasi', onTap: () => context.push('/notifications')),
+      ),
       bottom: SafeArea(
         top: false,
         child: Container(
@@ -215,7 +223,8 @@ class _FilterPageState extends ConsumerState<FilterPage> {
   @override
   Widget build(BuildContext context) {
     final children = ref.watch(childrenProvider);
-    final options = {...posyanduList, for (final c in children) c.posyandu}.toList()..sort();
+    final regions = ref.watch(posyanduProvider);
+    final options = {...regions.keys, for (final c in children) c.posyandu}.toList()..sort();
     return NakesPage(
       title: 'Filter pemantauan',
       subtitle: 'Ringkasan',
@@ -228,7 +237,7 @@ class _FilterPageState extends ConsumerState<FilterPage> {
           items: [
             const DropdownMenuItem(value: 'Semua', child: Text('Semua posyandu')),
             for (final p in options)
-              DropdownMenuItem(value: p, child: Text('$p${regionOfPosyandu[p] == null ? '' : ' (${regionOfPosyandu[p]})'}')),
+              DropdownMenuItem(value: p, child: Text('$p${regions[p] == null ? '' : ' (${regions[p]})'}')),
           ],
           onChanged: (v) => setState(() => _selected = v!),
         ),

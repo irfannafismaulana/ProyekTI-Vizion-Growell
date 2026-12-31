@@ -6,6 +6,7 @@ import '../../models.dart';
 import '../../state/providers.dart';
 import '../common.dart';
 import '../consult_pages.dart' show ConsultNoteTile;
+import 'chat_parts.dart';
 
 String _ago(DateTime t) {
   final d = DateTime.now().difference(t);
@@ -185,7 +186,10 @@ class _ActiveThreadCardState extends ConsumerState<_ActiveThreadCard> {
               ]),
             ]),
           ),
-          Text(_ago(last.time), style: GwText.caption.copyWith(color: GwColors.textMuted)),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(_ago(last.time), style: GwText.caption.copyWith(color: GwColors.textMuted)),
+            UnreadBadge(t.unreadFor(widget.me.id)),
+          ]),
         ]),
         const SizedBox(height: GwSpace.s3),
         Container(

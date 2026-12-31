@@ -60,7 +60,7 @@ List<Question> selectQuestions({
     i++;
   }
   if (chosen.length < settings.questionCount) {
-    // Bank soal draf belum 100 soal: lengkapi dari tingkat kesulitan lain pada kategori yang sama.
+    // Soal pada tingkat ini kurang: lengkapi dari tingkat kesulitan lain pada kategori yang sama.
     final extra = bank.where((q) => cats.contains(q.category) && !chosen.contains(q)).toList()..shuffle(rng);
     chosen.addAll(extra.take(settings.questionCount - chosen.length));
   }

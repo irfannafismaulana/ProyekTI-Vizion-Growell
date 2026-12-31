@@ -124,6 +124,7 @@ class NakesPage extends ConsumerWidget {
     this.back = false,
     this.color = NakesColors.background,
     this.onProfileTap,
+    this.action,
   });
   final String title;
   final String? subtitle;
@@ -134,6 +135,9 @@ class NakesPage extends ConsumerWidget {
 
   /// Bila diisi, foto profil di kepala halaman dapat diketuk (mis. membuka Pengaturan).
   final VoidCallback? onProfileTap;
+
+  /// Tombol di kanan kepala halaman (mis. lonceng notifikasi).
+  final Widget? action;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -173,6 +177,7 @@ class NakesPage extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  ?action,
                 ],
               ),
             ),

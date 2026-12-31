@@ -33,6 +33,13 @@ Deno.serve(async (req) => {
   await removeFolder(admin, "str-documents", me.id);
   await removeFolder(admin, "edu-videos", me.id);
 
+  // Foto chat: seluruh percakapan ikut terhapus, jadi foto kedua pihak dibersihkan.
+  const { data: threads } = await admin.from("consult_threads").select("id, parent_id, doctor_id").or(`parent_id.eq.${me.id},doctor_id.eq.${me.id}`);
+  for (const t of threads ?? []) {
+    await removeFolder(admin, "chat-photos", `${t.id}/${t.parent_id}`);
+    await removeFolder(admin, "chat-photos", `${t.id}/${t.doctor_id}`);
+  }
+
   const { error } = await admin.auth.admin.deleteUser(me.id);
   if (error) return fail(500, "delete", "Akun gagal dihapus. Coba lagi nanti.");
   return json({ deleted: true });
