@@ -185,6 +185,7 @@ class _Lobby extends ConsumerWidget {
                             const SizedBox(height: 4),
                             // Label semantics: kode terbaca utuh oleh pembaca layar.
                             Semantics(
+                              container: true,
                               label: 'Kode ruang ${s.code}',
                               child: ExcludeSemantics(
                                 child: SelectableText(
