@@ -8,6 +8,7 @@ import '../models.dart';
 import '../state/providers.dart';
 import '../util/files.dart';
 import 'common.dart';
+import 'legal/legal_pages.dart';
 import 'nakes/nakes_ui.dart' as nk;
 
 final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
@@ -258,6 +259,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   String _profession = 'Dokter umum';
   PickedBytes? _strFile;
   bool _busy = false;
+  bool _agreeDocs = false;
+  bool _agreeRole = false;
 
   Future<void> _pickStr() async {
     try {
@@ -274,6 +277,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       showError(context, ArgumentError('Pilih berkas dokumen STR (PDF/JPG/PNG, maks. 5 MB) terlebih dahulu.'));
       return;
     }
+    if (!_agreeDocs || !_agreeRole) {
+      showError(context, ArgumentError('Centang persetujuan Kebijakan Privasi, Syarat Penggunaan, dan pernyataan di bawahnya untuk mendaftar.'));
+      return;
+    }
     setState(() => _busy = true);
     final err = await ref.read(sessionProvider.notifier).register(
           name: '${_first.text.trim()} ${_last.text.trim()}'.trim(),
@@ -286,7 +293,16 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         );
     if (!mounted) return;
     setState(() => _busy = false);
-    if (err != null) showError(context, ArgumentError(err));
+    if (err != null) return showError(context, ArgumentError(err));
+    // Persetujuan yang dicentang saat daftar langsung dicatat (bila sudah masuk).
+    final me = ref.read(currentUserProvider);
+    if (me != null) {
+      try {
+        await ref.read(usersProvider.notifier).acceptConsent(me);
+      } catch (_) {
+        // Bila gagal, halaman Persetujuan akan meminta ulang.
+      }
+    }
   }
 
   @override
@@ -394,6 +410,19 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           hint: 'Masukkan Ulang Password',
           password: true,
           validator: (v) => v != _pass.text ? 'Konfirmasi tidak sama dengan password' : null,
+        ),
+        const SizedBox(height: 8),
+        ConsentCheck(
+          light: true,
+          value: _agreeDocs,
+          onChanged: (v) => setState(() => _agreeDocs = v),
+          child: const ConsentDocsText(color: GwColors.onBrand, linkColor: GwColors.onBrand),
+        ),
+        ConsentCheck(
+          light: true,
+          value: _agreeRole,
+          onChanged: (v) => setState(() => _agreeRole = v),
+          child: Text(roleConsentText(_role), style: GwText.bodyM.copyWith(color: GwColors.onBrand)),
         ),
         _PanelButton(_busy ? 'Mendaftarkan...' : 'Daftar', _submit),
         _SwitchLink('Sudah Punya Akun?', 'Masuk', () => context.go('/login')),

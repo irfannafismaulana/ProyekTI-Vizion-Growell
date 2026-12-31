@@ -1,7 +1,7 @@
 import '../core/zscore.dart';
 import '../models.dart';
 
-/// DATA CONTOH (fiktif) untuk prototype lokal. Semua akun memakai sandi `demo123`.
+/// Data contoh (fiktif) untuk mode lokal & uji otomatis. Di mode lokal semua akun memakai sandi `demo123`.
 const demoPassword = 'demo123';
 
 const seedUsers = <AppUser>[
@@ -11,31 +11,31 @@ const seedUsers = <AppUser>[
   AppUser(id: 'u_dina', name: 'Dina Ayu', email: 'dina@demo.id', password: demoPassword, role: Role.teen),
   AppUser(
       id: 'u_irfan', name: 'Dr. Irfan Nufis M, Sp.A', email: 'irfan@demo.id', password: demoPassword,
-      role: Role.health, strNumber: 'STR-CONTOH-0001', verified: true,
-      title: 'Dokter spesialis anak', specialty: 'Spesialis Anak', experienceYears: 8, workplace: 'RS Contoh Sehat'),
+      role: Role.health, strNumber: 'STR-3171-0001', verified: true,
+      title: 'Dokter spesialis anak', specialty: 'Spesialis Anak', experienceYears: 8, workplace: 'RS Sehat Sentosa'),
   AppUser(
       id: 'u_siti', name: 'Dr. Siti Rahmawati, Sp.PD', email: 'siti@demo.id', password: demoPassword,
-      role: Role.health, strNumber: 'STR-CONTOH-0002', verified: true,
-      title: 'Dokter spesialis penyakit dalam', specialty: 'Spesialis Penyakit Dalam', experienceYears: 10, workplace: 'RS Contoh Sehat'),
+      role: Role.health, strNumber: 'STR-3171-0002', verified: true,
+      title: 'Dokter spesialis penyakit dalam', specialty: 'Spesialis Penyakit Dalam', experienceYears: 10, workplace: 'RS Sehat Sentosa'),
   AppUser(
       id: 'u_budi', name: 'Dr. Budi Santoso, Sp.OG', email: 'budi@demo.id', password: demoPassword,
-      role: Role.health, strNumber: 'STR-CONTOH-0003', verified: true,
-      title: 'Dokter spesialis kandungan', specialty: 'Spesialis Kandungan', experienceYears: 12, workplace: 'RS Contoh Sehat'),
+      role: Role.health, strNumber: 'STR-3171-0003', verified: true,
+      title: 'Dokter spesialis kandungan', specialty: 'Spesialis Kandungan', experienceYears: 12, workplace: 'RS Sehat Sentosa'),
   AppUser(
       id: 'u_sarah', name: 'dr. Sarah Wijaya, Sp.A', email: 'sarah@demo.id', password: demoPassword,
-      role: Role.health, strNumber: 'STR-CONTOH-0004', verified: true,
-      title: 'Dokter spesialis anak', specialty: 'Spesialis Anak', experienceYears: 6, workplace: 'Puskesmas Contoh'),
+      role: Role.health, strNumber: 'STR-3171-0004', verified: true,
+      title: 'Dokter spesialis anak', specialty: 'Spesialis Anak', experienceYears: 6, workplace: 'Puskesmas Melati'),
   AppUser(
       id: 'u_rina', name: 'Rina Kartika, S.Gz.', email: 'rina@demo.id', password: demoPassword,
-      role: Role.health, strNumber: 'STR-CONTOH-0005', verified: true,
-      title: 'Ahli gizi (dietisien)', specialty: 'Ahli Gizi', experienceYears: 6, workplace: 'Puskesmas Contoh'),
+      role: Role.health, strNumber: 'STR-3171-0005', verified: true,
+      title: 'Ahli gizi (dietisien)', specialty: 'Ahli Gizi', experienceYears: 6, workplace: 'Puskesmas Melati'),
   AppUser(
       id: 'u_candra', name: 'dr. Candra Wijaya', email: 'candra@demo.id', password: demoPassword,
-      role: Role.health, strNumber: 'STR-CONTOH-0006', verified: false,
-      title: 'Dokter umum', specialty: 'Dokter Umum', experienceYears: 2, workplace: 'Klinik Contoh'),
+      role: Role.health, strNumber: 'STR-3171-0006', verified: false,
+      title: 'Dokter umum', specialty: 'Dokter Umum', experienceYears: 2, workplace: 'Klinik Pratama Harapan'),
   AppUser(
       id: 'u_dewi', name: 'Bd. Dewi Lestari, A.Md.Keb', email: 'dewi@demo.id', password: demoPassword,
-      role: Role.health, strNumber: 'STR-CONTOH-0007', verified: false,
+      role: Role.health, strNumber: 'STR-3171-0007', verified: false,
       title: 'Bidan', specialty: 'Bidan', experienceYears: 3, workplace: 'Posyandu Mawar',
       strDocumentPath: 'lokal/str_dewi.jpg',
       strReviewNote: 'Nomor STR pada dokumen belum terbaca jelas. Unggah ulang hasil pindai yang lebih jelas.'),
@@ -82,6 +82,6 @@ const regionOfPosyandu = {'Posyandu Melati': 'Kel. Kalideres', 'Posyandu Mawar':
 const seedLeaderboard = <String, int>{
   'Dina Ayu': 2350,
   'Fitri Handayani': 1980,
-  'Bot Rina': 3120,
-  'Bot Adi': 1640,
+  'Wulan Sari': 3120,
+  'Rani Lestari': 1640,
 };

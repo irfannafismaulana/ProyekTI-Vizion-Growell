@@ -275,8 +275,10 @@ class AppointmentBanner extends ConsumerWidget {
         date: appointment.date,
         title: title,
         subtitle: '${doctor?.name ?? 'Tenaga kesehatan'} · ${fmtTime(appointment.date)} WIB',
-        note: place.isEmpty ? when : '$when · $place',
-        onTap: () => context.go('/app?tab=2'),
+        note: appointment.kind != VisitKind.kontrol
+            ? '$when · ketuk untuk bergabung'
+            : (place.isEmpty ? when : '$when · $place'),
+        onTap: appointment.kind != VisitKind.kontrol ? () => joinScheduledCall(appointment) : () => context.go('/app?tab=2'),
       ),
     );
   }

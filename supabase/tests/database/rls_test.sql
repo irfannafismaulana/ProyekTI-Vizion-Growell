@@ -2,7 +2,7 @@
 -- Memastikan aturan SRS ditegakkan di server, bukan hanya di aplikasi.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(72);
+select plan(85);
 
 -- id akun demo (lihat supabase/seed.sql)
 \set rani   '''10000000-0000-4000-8000-000000000001'''
@@ -202,6 +202,37 @@ select is((select count(*)::int from storage.objects where bucket_id = 'avatars'
 select set_config('request.jwt.claims', json_build_object('sub', :sarah, 'role', 'authenticated')::text, true);
 select is((select count(*)::int from storage.objects where bucket_id = 'avatars' and name like 'u/10000000-0000-4000-8000-000000000001/%'), 1,
           'nakes melihat foto profil orang tua');
+
+-- ------------------------------------------------------------ Persetujuan & komentar Reels (v0.9)
+select set_config('request.jwt.claims', json_build_object('sub', :rani, 'role', 'authenticated')::text, true);
+select lives_ok($$ update public.profiles set consent_version = '2026-12-31', consent_at = now() where id = '10000000-0000-4000-8000-000000000001' $$,
+                'pengguna mencatat persetujuan privasinya');
+select lives_ok($$ insert into public.reel_comments (reel_id, body) values ('r_mpasi', '  Terima kasih infonya  ') $$,
+                'orang tua menulis komentar reels');
+select is((select author_name || '|' || body from public.reel_comments where reel_id = 'r_mpasi'), 'Rani Lestari|Terima kasih infonya',
+          'nama penulis diisi server dan isi dirapikan');
+select throws_ok($$ insert into public.reel_comments (reel_id, body) values ('r_mpasi', '   ') $$,
+                 '23514', null, 'komentar kosong ditolak');
+insert into public.reel_comments (reel_id, user_id, author_name, body) values ('r_mpasi', '10000000-0000-4000-8000-000000000002', 'Fitri', 'palsu');
+select is((select user_id::text || '|' || author_name from public.reel_comments where body = 'palsu'),
+          '10000000-0000-4000-8000-000000000001|Rani Lestari', 'menulis atas nama orang lain dipaksa menjadi akun sendiri');
+select is((select likes::int || '/' || comments::int from public.reel_stats() where reel_id = 'r_mpasi'), '0/2', 'statistik reels dihitung server');
+
+select set_config('request.jwt.claims', json_build_object('sub', '10000000-0000-4000-8000-000000000002', 'role', 'authenticated')::text, true);
+select lives_ok($$ insert into public.reel_likes (reel_id) values ('r_mpasi') $$, 'orang tua lain menyukai reel');
+select is((select count(*)::int from public.reel_comments where reel_id = 'r_mpasi'), 2, 'komentar terlihat pengguna lain');
+select is((select count(*)::int from public.reel_likes where reel_id = 'r_mpasi'), 1, 'suka orang lain tidak terlihat, hanya miliknya');
+select is((select likes::int from public.reel_stats() where reel_id = 'r_mpasi'), 1, 'jumlah suka total tetap terhitung');
+delete from public.reel_comments where reel_id = 'r_mpasi';
+select is((select count(*)::int from public.reel_comments where reel_id = 'r_mpasi'), 2, 'orang tua lain tidak bisa menghapus komentar orang');
+
+select set_config('request.jwt.claims', json_build_object('sub', '10000000-0000-4000-8000-000000000017', 'role', 'authenticated')::text, true);
+select throws_ok($$ insert into public.reel_comments (reel_id, body) values ('r_mpasi', 'halo') $$,
+                 '42501', null, 'nakes belum terverifikasi tidak bisa berkomentar');
+
+select set_config('request.jwt.claims', json_build_object('sub', :sarah, 'role', 'authenticated')::text, true);
+delete from public.reel_comments where reel_id = 'r_mpasi';
+select is((select count(*)::int from public.reel_comments where reel_id = 'r_mpasi'), 0, 'nakes terverifikasi memoderasi komentar');
 
 -- ------------------------------------------------------------ Pengguna anonim
 reset role;

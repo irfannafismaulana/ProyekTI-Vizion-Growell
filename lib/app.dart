@@ -16,11 +16,15 @@ import 'ui/growth_pages.dart';
 import 'ui/home_pages.dart';
 import 'ui/nutrition_pages.dart';
 import 'ui/quiz_pages.dart';
+import 'ui/legal/legal_pages.dart';
 import 'ui/reminders/reminders_page.dart';
 import 'ui/settings/settings_page.dart';
 import 'ui/video_pages.dart';
 
 const _public = {'/login', '/register', '/forgot'};
+
+/// Dokumen hukum: bisa dibuka sebelum maupun sesudah masuk.
+const _legal = {'/privacy', '/terms'};
 
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
 
@@ -49,8 +53,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       final path = state.uri.path;
       // PRD F4: login cepat akun demo hanya pada build demo / mode lokal.
       if (path.startsWith('/demo/')) return ref.read(showDemoProvider) ? null : '/login';
+      if (_legal.contains(path)) return null;
       final user = ref.read(currentUserProvider);
       if (user == null) return _public.contains(path) ? null : '/login';
+      // v0.9: persetujuan Kebijakan Privasi & Syarat versi terbaru wajib sebelum memakai aplikasi.
+      if (user.consentVersion != consentVersion) return path == '/consent' ? null : '/consent';
+      if (path == '/consent') return '/app';
       if (user.role == Role.health && !user.verified) return path == '/pending' ? null : '/pending';
       if (_public.contains(path) || path == '/pending') return '/app';
       if (!_allowed(user.role, path)) return '/app';
@@ -61,6 +69,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/register', builder: (_, _) => const RegisterPage()),
       GoRoute(path: '/forgot', builder: (_, _) => const ForgotPasswordPage()),
       GoRoute(path: '/pending', builder: (_, _) => const PendingVerificationPage()),
+      GoRoute(path: '/consent', builder: (_, _) => const ConsentPage()),
+      GoRoute(path: '/privacy', builder: (_, _) => const PrivacyPage()),
+      GoRoute(path: '/terms', builder: (_, _) => const TermsPage()),
       // Login cepat untuk demo: /demo/<userId>?next=/rute
       GoRoute(
         path: '/demo/:userId',

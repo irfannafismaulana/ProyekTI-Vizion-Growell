@@ -9,13 +9,13 @@ with akun (id, email, name, role, str_number, title, specialty, exp, workplace) 
     ('10000000-0000-4000-8000-000000000002'::uuid, 'fitri@demo.id',  'Fitri Handayani',          'parent', null, null, null, null, null),
     ('10000000-0000-4000-8000-000000000003'::uuid, 'wulan@demo.id',  'Wulan Sari',               'parent', null, null, null, null, null),
     ('10000000-0000-4000-8000-000000000004'::uuid, 'dina@demo.id',   'Dina Ayu',                 'teen',   null, null, null, null, null),
-    ('10000000-0000-4000-8000-000000000011'::uuid, 'irfan@demo.id',  'Dr. Irfan Nufis M, Sp.A',  'health', 'STR-CONTOH-0001', 'Dokter spesialis anak', 'Spesialis Anak', 8, 'RS Contoh Sehat'),
-    ('10000000-0000-4000-8000-000000000012'::uuid, 'siti@demo.id',   'Dr. Siti Rahmawati, Sp.PD', 'health', 'STR-CONTOH-0002', 'Dokter spesialis penyakit dalam', 'Spesialis Penyakit Dalam', 10, 'RS Contoh Sehat'),
-    ('10000000-0000-4000-8000-000000000013'::uuid, 'budi@demo.id',   'Dr. Budi Santoso, Sp.OG',  'health', 'STR-CONTOH-0003', 'Dokter spesialis kandungan', 'Spesialis Kandungan', 12, 'RS Contoh Sehat'),
-    ('10000000-0000-4000-8000-000000000014'::uuid, 'sarah@demo.id',  'dr. Sarah Wijaya, Sp.A',   'health', 'STR-CONTOH-0004', 'Dokter spesialis anak', 'Spesialis Anak', 6, 'Puskesmas Contoh'),
-    ('10000000-0000-4000-8000-000000000015'::uuid, 'rina@demo.id',   'Rina Kartika, S.Gz.',      'health', 'STR-CONTOH-0005', 'Ahli gizi (dietisien)', 'Ahli Gizi', 6, 'Puskesmas Contoh'),
-    ('10000000-0000-4000-8000-000000000016'::uuid, 'candra@demo.id', 'dr. Candra Wijaya',        'health', 'STR-CONTOH-0006', 'Dokter umum', 'Dokter Umum', 2, 'Klinik Contoh'),
-    ('10000000-0000-4000-8000-000000000017'::uuid, 'dewi@demo.id',   'Bd. Dewi Lestari, A.Md.Keb', 'health', 'STR-CONTOH-0007', 'Bidan', 'Bidan', 3, 'Posyandu Mawar'),
+    ('10000000-0000-4000-8000-000000000011'::uuid, 'irfan@demo.id',  'Dr. Irfan Nufis M, Sp.A',  'health', 'STR-3171-0001', 'Dokter spesialis anak', 'Spesialis Anak', 8, 'RS Sehat Sentosa'),
+    ('10000000-0000-4000-8000-000000000012'::uuid, 'siti@demo.id',   'Dr. Siti Rahmawati, Sp.PD', 'health', 'STR-3171-0002', 'Dokter spesialis penyakit dalam', 'Spesialis Penyakit Dalam', 10, 'RS Sehat Sentosa'),
+    ('10000000-0000-4000-8000-000000000013'::uuid, 'budi@demo.id',   'Dr. Budi Santoso, Sp.OG',  'health', 'STR-3171-0003', 'Dokter spesialis kandungan', 'Spesialis Kandungan', 12, 'RS Sehat Sentosa'),
+    ('10000000-0000-4000-8000-000000000014'::uuid, 'sarah@demo.id',  'dr. Sarah Wijaya, Sp.A',   'health', 'STR-3171-0004', 'Dokter spesialis anak', 'Spesialis Anak', 6, 'Puskesmas Melati'),
+    ('10000000-0000-4000-8000-000000000015'::uuid, 'rina@demo.id',   'Rina Kartika, S.Gz.',      'health', 'STR-3171-0005', 'Ahli gizi (dietisien)', 'Ahli Gizi', 6, 'Puskesmas Melati'),
+    ('10000000-0000-4000-8000-000000000016'::uuid, 'candra@demo.id', 'dr. Candra Wijaya',        'health', 'STR-3171-0006', 'Dokter umum', 'Dokter Umum', 2, 'Klinik Pratama Harapan'),
+    ('10000000-0000-4000-8000-000000000017'::uuid, 'dewi@demo.id',   'Bd. Dewi Lestari, A.Md.Keb', 'health', 'STR-3171-0007', 'Bidan', 'Bidan', 3, 'Posyandu Mawar'),
     ('10000000-0000-4000-8000-000000000099'::uuid, 'admin@demo.id',  'Admin GroWell',            'admin',  null, null, null, null, null)
 ),
 users as (
@@ -46,12 +46,12 @@ update public.profiles p set
   experience_years = x.exp,
   workplace = x.workplace
 from (values
-  ('irfan@demo.id', 8, 'RS Contoh Sehat'),
-  ('siti@demo.id', 10, 'RS Contoh Sehat'),
-  ('budi@demo.id', 12, 'RS Contoh Sehat'),
-  ('sarah@demo.id', 6, 'Puskesmas Contoh'),
-  ('rina@demo.id', 6, 'Puskesmas Contoh'),
-  ('candra@demo.id', 2, 'Klinik Contoh'),
+  ('irfan@demo.id', 8, 'RS Sehat Sentosa'),
+  ('siti@demo.id', 10, 'RS Sehat Sentosa'),
+  ('budi@demo.id', 12, 'RS Sehat Sentosa'),
+  ('sarah@demo.id', 6, 'Puskesmas Melati'),
+  ('rina@demo.id', 6, 'Puskesmas Melati'),
+  ('candra@demo.id', 2, 'Klinik Pratama Harapan'),
   ('dewi@demo.id', 3, 'Posyandu Mawar')
 ) as x(email, exp, workplace)
 where p.email = x.email;
@@ -187,5 +187,5 @@ insert into public.child_recommendations (id, child_id, doctor_id, body, created
 insert into public.quiz_scores (user_id, display_name, points, correct, total) values
   ('10000000-0000-4000-8000-000000000004', 'Dina Ayu', 2350, 9, 10),
   ('10000000-0000-4000-8000-000000000002', 'Fitri Handayani', 1980, 8, 10),
-  (null, 'Bot Rina', 3120, 10, 10),
-  (null, 'Bot Adi', 1640, 7, 10);
+  ('10000000-0000-4000-8000-000000000003', 'Wulan Sari', 3120, 10, 10),
+  ('10000000-0000-4000-8000-000000000001', 'Rani Lestari', 1640, 7, 10);

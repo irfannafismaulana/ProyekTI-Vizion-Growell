@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models.dart';
 import '../../state/providers.dart';
 import '../theme/theme.dart';
+import '../widgets/call_launcher.dart';
 import 'nakes_comm.dart';
 import 'nakes_data.dart';
 import 'nakes_ui.dart';
@@ -78,6 +79,7 @@ class _VisitListState extends ConsumerState<VisitList> {
               StatusText(v.status.label),
               if (v.note.isNotEmpty) Text(v.note),
               if (v.status == VisitStatus.terjadwal) ...[
+                if (v.kind != VisitKind.kontrol) ActionButton('Mulai ${v.kind.label.toLowerCase()}', () => startVisitCall(context, ref, v)),
                 ActionButton(
                   widget.controlsOnly ? 'Ubah jadwal' : 'Selesaikan & tambah catatan',
                   () => openPage(
@@ -279,6 +281,7 @@ class QueuePage extends ConsumerWidget {
               Text(names[a.childId] ?? 'Anak', style: GwText.titleS),
               Text('${a.kind.label} • ${dateLabel(a.date)} • ${timeLabel(a.date)}'),
               if (a.note.isNotEmpty) Text(a.note, style: const TextStyle(color: NakesColors.muted)),
+              if (a.kind != VisitKind.kontrol) ActionButton('Mulai ${a.kind.label.toLowerCase()}', () => startVisitCall(context, ref, a)),
               ActionButton(
                 'Selesaikan & tambah catatan',
                 () => openPage(context, NotesPage(childId: a.childId, visitId: a.id)),
@@ -302,5 +305,28 @@ class QueuePage extends ConsumerWidget {
           }(),
       ],
     );
+  }
+}
+
+/// Nakes memulai panggilan terjadwal: undangan dikirim ke chat orang tua dan ruang
+/// Jitsi untuk jadwal ini dibuka (orang tua bergabung ke ruang yang sama).
+Future<void> startVisitCall(BuildContext context, WidgetRef ref, Appointment a) async {
+  final me = ref.read(currentUserProvider);
+  final child = ref.read(childrenProvider).where((c) => c.id == a.childId).firstOrNull;
+  if (me == null || child == null) return;
+  try {
+    final t = await ref.read(consultProvider.notifier).ensureThreadAsDoctor(doctor: me, parentId: child.parentId);
+    if (!context.mounted) return;
+    await startConsultCall(
+      context,
+      ref,
+      me: me,
+      threadId: t.id,
+      video: a.kind == VisitKind.video,
+      roomKey: a.id,
+      label: '${a.kind.label} untuk ${child.name} dimulai',
+    );
+  } catch (e) {
+    if (context.mounted) toast(context, errorText(e), error: true);
   }
 }

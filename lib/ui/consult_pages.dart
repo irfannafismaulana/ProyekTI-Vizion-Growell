@@ -13,6 +13,7 @@ import '../state/providers.dart';
 import '../util/save_file.dart';
 import 'common.dart';
 
+export 'consult/call_page.dart' show CallPage;
 export 'consult/consult_home.dart' show ConsultHome;
 
 /// "dr. Sarah Wijaya, Sp.A" → "Sp.A"
@@ -174,7 +175,7 @@ class _Incoming extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 300),
           margin: const EdgeInsets.fromLTRB(16, 8, 0, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(text, style: const TextStyle(fontSize: 16, color: Color(0xFF0E3731), height: 1.45)),
+            LinkText(text, style: GwText.bodyL.copyWith(color: GwColors.textPrimary), linkColor: GwColors.brand),
             if (time != null) Text(fmtTime(time!), style: const TextStyle(fontSize: 11, color: Color(0xFF8E9C96))),
           ]),
         ),
@@ -202,137 +203,11 @@ class _Outgoing extends StatelessWidget {
             ),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(text, style: const TextStyle(color: Colors.white, fontSize: 16)),
+            LinkText(text, style: GwText.bodyL.copyWith(color: GwColors.onBrand), linkColor: GwColors.onBrand),
             Text(fmtTime(time), style: const TextStyle(fontSize: 11, color: Colors.white70)),
           ]),
         ),
       );
-}
-
-// ================================================================ Panggilan suara / video (simulasi)
-class CallPage extends ConsumerStatefulWidget {
-  const CallPage({super.key, required this.doctorId, this.video = false});
-  final String doctorId;
-  final bool video;
-  @override
-  ConsumerState<CallPage> createState() => _CallPageState();
-}
-
-class _CallPageState extends ConsumerState<CallPage> {
-  bool _connected = false;
-  bool _speaker = false;
-  bool _muted = false;
-  late bool _camera = widget.video;
-  int _seconds = 0;
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    // Prototype: panggilan disimulasikan, tersambung setelah 3 detik.
-    _timer = Timer(const Duration(seconds: 3), () {
-      if (!mounted) return;
-      setState(() => _connected = true);
-      _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() => _seconds++));
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final d = ref.watch(usersProvider).firstWhere((u) => u.id == widget.doctorId);
-    Widget btn(IconData icon, bool active, VoidCallback onTap, {String? tip}) => Tooltip(
-          message: tip ?? '',
-          child: Material(
-            color: active ? const Color(0xFFD5EBE6) : Colors.white,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: SizedBox(width: 64, height: 64, child: Icon(icon, color: const Color(0xFF1A7A72), size: 30)),
-            ),
-          ),
-        );
-    final status = _connected ? 'Terhubung • ${two(_seconds ~/ 60)}:${two(_seconds % 60)}' : (widget.video ? 'Sedang Memanggil...' : 'Memanggil...');
-    return Scaffold(
-      backgroundColor: brandBlue,
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: brandBlue,
-        title: Text(widget.video ? '' : 'Panggilan Suara', style: const TextStyle(fontWeight: FontWeight.w400, fontSize: 21)),
-      ),
-      body: SafeArea(
-        child: Stack(children: [
-          if (widget.video)
-            Positioned(
-              top: 0,
-              right: 20,
-              child: Container(
-                width: 140,
-                height: 196,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF5F5F5F),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.white, width: 2),
-                ),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(_camera ? Icons.person : Icons.videocam_off_outlined, color: Colors.white70, size: 56),
-                  const SizedBox(height: 6),
-                  Text(_camera ? 'Kamera Anda' : 'Kamera mati', style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                ]),
-              ),
-            ),
-          Align(
-            alignment: const Alignment(0, -0.15),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              UserAvatar(user: d, size: 128),
-              const SizedBox(height: 30),
-              Text(d.name, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 26)),
-              const SizedBox(height: 8),
-              Text(d.specialty ?? '', style: const TextStyle(color: Colors.white, fontSize: 16)),
-              const SizedBox(height: 24),
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                if (_connected) const Icon(Icons.call_outlined, color: Colors.white, size: 18),
-                if (_connected) const SizedBox(width: 8),
-                Text(status, style: const TextStyle(color: Colors.white, fontSize: 15)),
-              ]),
-            ]),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 28,
-            child: Column(children: [
-              Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                btn(_speaker ? Icons.volume_up : Icons.volume_up_outlined, _speaker, () => setState(() => _speaker = !_speaker), tip: 'Speaker'),
-                if (widget.video)
-                  btn(_camera ? Icons.videocam_outlined : Icons.videocam_off_outlined, !_camera, () => setState(() => _camera = !_camera), tip: 'Kamera'),
-                btn(_muted ? Icons.mic_off_outlined : Icons.mic_none, _muted, () => setState(() => _muted = !_muted), tip: 'Mikrofon'),
-                Tooltip(
-                  message: 'Akhiri panggilan',
-                  child: Material(
-                    color: const Color(0xFFFF4757),
-                    shape: const CircleBorder(),
-                    elevation: 6,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () => popOrGo(context, '/app?tab=2'),
-                      child: const SizedBox(width: 64, height: 64, child: Icon(Icons.call_end, color: Colors.white, size: 34)),
-                    ),
-                  ),
-                ),
-              ]),
-            ]),
-          ),
-        ]),
-      ),
-    );
-  }
 }
 
 // ================================================================ Detail Konsultasi

@@ -28,7 +28,13 @@ class AppUser {
     this.strDocumentPath,
     this.strReviewNote,
     this.avatarPath,
+    this.consentVersion,
+    this.consentAt,
   });
+
+  /// Versi Kebijakan Privasi & Syarat yang disetujui; null = belum menyetujui.
+  final String? consentVersion;
+  final DateTime? consentAt;
 
   /// Jalur foto profil di bucket privat `avatars` (`u/<id>/...`); null = belum ada foto.
   final String? avatarPath;
@@ -70,8 +76,12 @@ class AppUser {
     String? avatarPath,
     bool clearAvatar = false,
     String? workplace,
+    String? consentVersion,
+    DateTime? consentAt,
   }) =>
       AppUser(
+        consentVersion: consentVersion ?? this.consentVersion,
+        consentAt: consentAt ?? this.consentAt,
         avatarPath: clearAvatar ? null : (avatarPath ?? this.avatarPath),
         strDocumentPath: strDocumentPath ?? this.strDocumentPath,
         strReviewNote: clearReviewNote ? null : (strReviewNote ?? this.strReviewNote),
@@ -504,4 +514,24 @@ class Reel {
   final DateTime? createdAt;
 
   bool get isVideo => videoUrl != null;
+}
+
+/// Komentar pada Reels (v0.9). Nama penulis disalin server saat menulis.
+class ReelComment {
+  const ReelComment({
+    required this.id,
+    required this.reelId,
+    required this.userId,
+    required this.authorName,
+    required this.body,
+    required this.createdAt,
+    this.authorRole,
+  });
+  final String id;
+  final String reelId;
+  final String userId;
+  final String authorName;
+  final Role? authorRole;
+  final String body;
+  final DateTime createdAt;
 }

@@ -7,6 +7,8 @@ import '../../state/providers.dart';
 import '../common.dart' show fmtAge, fmtNum, fmtZ, fmtDmy;
 import '../theme/theme.dart';
 import '../widgets/avatar.dart';
+import '../widgets/call_launcher.dart';
+import '../widgets/link_text.dart';
 import 'nakes_data.dart';
 import 'nakes_ui.dart';
 import 'nakes_visits.dart';
@@ -132,6 +134,18 @@ class _NakesChatPageState extends ConsumerState<NakesChatPage> {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Panggilan suara',
+            onPressed: () => startConsultCall(context, ref, me: me, threadId: t.id, video: false),
+            icon: const Icon(Icons.call_outlined),
+          ),
+          IconButton(
+            tooltip: 'Video call',
+            onPressed: () => startConsultCall(context, ref, me: me, threadId: t.id, video: true),
+            icon: const Icon(Icons.videocam_outlined),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Column(
@@ -185,7 +199,7 @@ class _NakesChatPageState extends ConsumerState<NakesChatPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(m.text),
+                            LinkText(m.text, style: GwText.bodyM.copyWith(color: GwColors.textPrimary), linkColor: GwColors.brand),
                             const SizedBox(height: 6),
                             Text('${dateLabel(m.time)} ${timeLabel(m.time)}', style: GwText.caption.copyWith(color: NakesColors.muted)),
                           ],

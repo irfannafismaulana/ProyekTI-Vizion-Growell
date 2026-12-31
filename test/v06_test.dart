@@ -66,6 +66,7 @@ void main() {
       expect(err, isNull);
       final me = c.read(currentUserProvider)!;
       expect(me.strDocumentPath, 'lokal/str_uji.pdf');
+      await c.read(usersProvider.notifier).acceptConsent(me);
       await tester.pumpAndSettle();
       expect(find.text('Dokumen diterima'), findsOneWidget);
       expect(find.text('str_uji.pdf'), findsOneWidget);
@@ -94,7 +95,7 @@ void main() {
     test('mode lokal selalu menampilkan fitur demo', () {
       final c = ProviderContainer();
       addTearDown(c.dispose);
-      expect(demoBuild, isTrue, reason: 'bawaan tanpa --dart-define=GROWELL_DEMO=false');
+      expect(demoBuild, isFalse, reason: 'v0.9: bawaan = rilis; demo hanya dengan --dart-define=GROWELL_DEMO=true');
       expect(c.read(showDemoProvider), isTrue);
     });
 

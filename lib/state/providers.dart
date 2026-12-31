@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
+import '../config.dart' show consentVersion;
 import '../core/zscore.dart';
 import '../data/seed.dart';
 import '../models.dart';
@@ -36,7 +37,8 @@ bool _remote(Ref ref) => ref.read(backendProvider) != null;
 // ---------------------------------------------------------------- Users & sesi
 class UsersNotifier extends Notifier<List<AppUser>> {
   @override
-  List<AppUser> build() => _remote(ref) ? [] : [...seedUsers];
+  List<AppUser> build() =>
+      _remote(ref) ? [] : [for (final u in seedUsers) u.copyWith(consentVersion: consentVersion, consentAt: DateTime(2026, 12, 1))];
 
   void replaceAll(List<AppUser> users) => state = users;
 
@@ -111,6 +113,35 @@ class UsersNotifier extends Notifier<List<AppUser>> {
       state = before;
       rethrow;
     }
+  }
+
+  /// Catat persetujuan Kebijakan Privasi & Syarat Penggunaan versi terbaru.
+  Future<void> acceptConsent(AppUser me) async {
+    final before = state;
+    state = [for (final x in state) x.id == me.id ? x.copyWith(consentVersion: consentVersion, consentAt: DateTime.now()) : x];
+    final b = ref.read(backendProvider);
+    if (b == null) return;
+    try {
+      await b.recordConsent(consentVersion);
+    } catch (_) {
+      state = before;
+      rethrow;
+    }
+  }
+
+  /// Hapus akun sendiri beserta seluruh datanya (hak pengguna, UU PDP).
+  Future<void> deleteAccount(AppUser me) async {
+    if (me.role == Role.admin) throw AccessDenied('Akun admin tidak dapat dihapus dari aplikasi.');
+    final b = ref.read(backendProvider);
+    if (b != null) {
+      await b.deleteAccount();
+      ref.read(sessionProvider.notifier).forget();
+      return;
+    }
+    final kids = ref.read(childrenProvider).where((c) => c.parentId == me.id).map((c) => c.id).toSet();
+    ref.read(childrenProvider.notifier).replaceAll(ref.read(childrenProvider).where((c) => !kids.contains(c.id)).toList());
+    state = state.where((x) => x.id != me.id).toList();
+    ref.read(sessionProvider.notifier).forget();
   }
 
   /// Ganti foto profil sendiri; [file] null = hapus foto.
@@ -220,6 +251,13 @@ class SessionNotifier extends Notifier<String?> {
 
   /// Login cepat akun demo (mode lokal). Mode database memakai [login] dengan demo123.
   void loginAs(String userId) => state = userId;
+
+  /// Keluar tanpa memanggil server (akun sudah dihapus / sesi sudah ditutup).
+  void forget() {
+    state = null;
+    // Mode lokal: data di memori dipertahankan (akun yang dihapus tidak kembali).
+    if (_b != null) _resetUserData(ref);
+  }
 
   Future<void> logout() async {
     final b = _b;
@@ -598,6 +636,20 @@ class ConsultNotifier extends Notifier<List<ConsultThread>> {
     return t;
   }
 
+  /// Seperti [openThread], tetapi menunggu percakapan tersimpan di database (v0.9),
+  /// agar pesan yang langsung dikirim sesudahnya tidak ditolak RLS.
+  Future<ConsultThread> ensureThreadAsParent({required AppUser parent, required String doctorId}) async {
+    if (parent.role != Role.parent) throw AccessDenied('Konsultasi hanya tersedia untuk akun orang tua.');
+    for (final t in state) {
+      if (t.parentId == parent.id && t.doctorId == doctorId) return t;
+    }
+    final t = ConsultThread(id: newId('t'), parentId: parent.id, doctorId: doctorId, messages: const []);
+    final b = ref.read(backendProvider);
+    if (b != null) await b.insertThread(t);
+    state = [...state, t];
+    return t;
+  }
+
   /// Nakes terverifikasi membuka (atau memakai) percakapan dengan orang tua anak binaan (v0.7).
   /// Menunggu penyimpanan ke database agar catatan/pesan berikutnya tidak ditolak RLS.
   Future<ConsultThread> ensureThreadAsDoctor({required AppUser doctor, required String parentId}) async {
@@ -934,7 +986,71 @@ final latestRecommendationProvider = Provider.family<Recommendation?, String>((r
 // ---------------------------------------------------------------- Reels
 class LikesNotifier extends _FlagSetNotifier {
   LikesNotifier() : super('reel_likes', 'reel_id');
+  @override
+  void toggle(String id) {
+    super.toggle(id);
+    _refreshStatsSoon(ref);
+  }
 }
+
+// ---------------------------------------------------------------- Reels: jumlah suka & komentar (v0.9)
+void _refreshStatsSoon(Ref ref) {
+  if (!_remote(ref)) return;
+  Future<void>.delayed(const Duration(milliseconds: 400), () => ref.invalidate(reelStatsProvider));
+}
+
+/// (suka, komentar) per reel dari server; mode lokal: dihitung dari data di memori.
+final reelStatsProvider = FutureProvider<Map<String, (int, int)>>((ref) async {
+  final b = ref.watch(backendProvider);
+  if (b == null) {
+    final likes = ref.watch(likesProvider);
+    final comments = ref.watch(reelCommentsProvider);
+    final ids = {...likes, ...comments.keys};
+    return {for (final id in ids) id: (likes.contains(id) ? 1 : 0, comments[id]?.length ?? 0)};
+  }
+  return b.reelStats();
+});
+
+/// Komentar yang sudah dimuat, per reel.
+class ReelCommentsNotifier extends Notifier<Map<String, List<ReelComment>>> {
+  @override
+  Map<String, List<ReelComment>> build() => {};
+
+  Future<void> load(String reelId) async {
+    final b = ref.read(backendProvider);
+    if (b == null) {
+      state = {...state, reelId: state[reelId] ?? []};
+      return;
+    }
+    state = {...state, reelId: await b.comments(reelId)};
+  }
+
+  Future<void> add({required AppUser me, required String reelId, required String text}) async {
+    final body = text.trim();
+    if (body.isEmpty) throw ArgumentError('Tulis komentar terlebih dahulu.');
+    if (body.length > 500) throw ArgumentError('Komentar maksimal 500 karakter.');
+    if (me.role == Role.admin || (me.role == Role.health && !me.verified)) {
+      throw AccessDenied('Akun ini tidak dapat menulis komentar.');
+    }
+    final b = ref.read(backendProvider);
+    final c = b == null
+        ? ReelComment(id: newId('k'), reelId: reelId, userId: me.id, authorName: me.name, authorRole: me.role, body: body, createdAt: DateTime.now())
+        : await b.addComment(reelId, body);
+    state = {...state, reelId: [...?state[reelId], c]};
+    _refreshStatsSoon(ref);
+  }
+
+  /// Penulis menghapus komentarnya; nakes terverifikasi & admin boleh memoderasi.
+  Future<void> remove({required AppUser me, required ReelComment c}) async {
+    final mod = me.role == Role.admin || me.isVerifiedHealth;
+    if (c.userId != me.id && !mod) throw AccessDenied('Hanya penulis atau moderator yang dapat menghapus komentar.');
+    await ref.read(backendProvider)?.deleteComment(c.id);
+    state = {...state, c.reelId: [for (final x in state[c.reelId] ?? <ReelComment>[]) if (x.id != c.id) x]};
+    _refreshStatsSoon(ref);
+  }
+}
+
+final reelCommentsProvider = NotifierProvider<ReelCommentsNotifier, Map<String, List<ReelComment>>>(ReelCommentsNotifier.new);
 
 final likesProvider = NotifierProvider<LikesNotifier, Set<String>>(LikesNotifier.new);
 

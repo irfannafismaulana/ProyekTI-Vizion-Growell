@@ -50,6 +50,7 @@ supabase/.temp
 
 # Rahasia proyek Supabase online (jangan di-commit)
 supabase/.cloud-secrets
+supabase/.cloud-accounts.txt
 supabase_cloud.json
 .env
 

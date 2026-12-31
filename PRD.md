@@ -6,7 +6,7 @@
 | Versi aplikasi | v0.7 (`growell_app_v0.7/`) |
 | Tanggal | 23 November 2026 (diperbarui 9 Desember 2026) |
 | Pemilik | Tim GroWell (Vizion) — backend: Muhammad Farid Irham |
-| Status | Fase 1–4 dikerjakan di v0.6; v0.7: tampilan nakes desain Tenakes (F15) + fitur foto/AI makanan dihapus (F3, F7, F10); v0.8: tema teal v2 seluruh aplikasi, foto profil & Pengaturan (F16); fase 5–6 direncanakan |
+| Status | Fase 1–4 dikerjakan di v0.6; v0.7: tampilan nakes desain Tenakes (F15) + fitur foto/AI makanan dihapus (F3, F7, F10); v0.8: tema teal v2 seluruh aplikasi, foto profil & Pengaturan (F16); v0.9: build rilis bawaan, privasi & persetujuan, hapus akun, panggilan Jitsi, komentar Reels (F17, F11, F12); fase 5–6 direncanakan |
 
 Dokumen ini mendaftar fitur GroWell yang **masih simulasi / hanya untuk pengujian** di prototype v0.5, lalu menjelaskan apa yang dibutuhkan agar fitur itu benar-benar berjalan (live) untuk pengguna sungguhan: kebutuhan fungsional, desain teknis, kriteria penerimaan, dan apa yang harus disiapkan tim (akun/kunci layanan).
 
@@ -30,10 +30,11 @@ Prototype v0.5 sudah memakai Supabase sungguhan untuk data inti (akun, anak, pen
 | F8 | Push notification | Hanya pengingat di dalam aplikasi | Firebase Cloud Messaging (web + Android) | 4 |
 | F9 | Aplikasi Android | Belum pernah di-build | Build APK + uji di perangkat | 4 |
 | F10 | Estimasi tinggi/berat dari foto anak | — | **Dihapus di v0.7**: hasil timbang/ukur posyandu diinput manual | — |
-| F11 | Panggilan suara/video konsultasi | Tersambung palsu setelah 3 detik | Layanan WebRTC (LiveKit/Agora/Daily) | 5 |
-| F12 | Reels bawaan, suka & komentar | Sampul + progres palsu, angka contoh | Video nakes asli + tabel komentar & hitungan suka | 5 |
+| F11 | Panggilan suara/video konsultasi | Tersambung palsu setelah 3 detik | Jitsi Meet: undangan tautan lewat chat, ruang per jadwal — **selesai v0.9** (pembuat ruang wajib login di meet.jit.si; ke depan bisa Jitsi/LiveKit sendiri) | 5 |
+| F12 | Reels bawaan, suka & komentar | Sampul + progres palsu, angka contoh | Jumlah suka/komentar dari database, komentar + moderasi, kartu bawaan tanpa progres palsu — **selesai v0.9** | 5 |
 | F13 | Konten (artikel, soal kuis, aturan status) | Draf, belum ditinjau nakes | Ditinjau & disahkan nakes; bank soal ≥ 100 | 6 |
 | F15 | Tampilan & alur tenaga kesehatan (desain "GROWELL DASHBOARD TENAKES") | Dashboard sederhana, tanpa jadwal video/telepon | Port `growell_frontend`: dashboard 4 status, filter posyandu, jadwal video/telepon/kontrol (bentrok 30 menit, ubah/batal/selesai), rekomendasi gizi, antrean, ekspor CSV/PDF, status STR "perlu perbaikan" — **selesai v0.7** | 4 |
+| F17 | Privasi, persetujuan & hapus akun (UU PDP) | Dialog privasi singkat, tanpa persetujuan | Kebijakan Privasi & Syarat, persetujuan wajib saat daftar/masuk (versi tercatat), hapus akun permanen — **selesai v0.9** | 4 |
 | F16 | Foto profil & Pengaturan akun | Tidak ada foto; tab Profil hanya menampilkan data | Foto orang tua/nakes/anak di bucket privat `avatars`, halaman Pengaturan (data diri, kata sandi, pengingat) — **selesai v0.8** | 4 |
 | F14 | Infrastruktur produksi | Supabase gratis (dijeda setelah 7 hari tidak aktif) | Paket Pro / keep-alive, backup, monitoring | 6 |
 
@@ -78,9 +79,9 @@ Prototype v0.5 sudah memakai Supabase sungguhan untuk data inti (akun, anak, pen
 ### F4. Mode rilis tanpa data demo
 **Kebutuhan.** Build untuk pengguna sungguhan tidak menampilkan tombol akun demo, kode OTP contoh, rute login cepat `/demo/…`, maupun tombol "Coba tanpa foto (demo)".
 
-**Desain.** `--dart-define=GROWELL_DEMO=false` (bawaan `true` untuk demo/kelas). Database produksi dibuat dengan `supabase db push` **tanpa** `--include-seed`. Mode lokal tanpa database selalu demo.
+**Desain.** Sejak v0.9 bawaan = rilis; `--dart-define=GROWELL_DEMO=true` untuk build demo/kelas. Database produksi dibuat dengan `supabase db push` **tanpa** `--include-seed`. Mode lokal tanpa database selalu demo.
 
-**Kriteria terima.** `flutter build web --dart-define=GROWELL_DEMO=false` tidak memuat tombol/rute demo.
+**Kriteria terima.** `flutter build web` (tanpa flag) tidak memuat tombol/rute demo — diuji `tool/e2e/crawl.js`.
 
 ---
 

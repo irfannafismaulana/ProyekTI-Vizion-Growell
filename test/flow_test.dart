@@ -45,6 +45,7 @@ void main() {
     final users = c.read(usersProvider.notifier);
     final engine = c.read(quizProvider.notifier);
     final me = users.byId('u_rani');
+    final before = c.read(leaderboardProvider)[me.name] ?? 0;
 
     expect(await engine.createRoom(me: me, settings: const QuizSettings(difficulty: Difficulty.mudah, category: QuizCategory.orangTua, questionCount: 5, secondsPerQuestion: 10)), isNull);
     var s = c.read(quizProvider)!;
@@ -73,7 +74,7 @@ void main() {
     s = c.read(quizProvider)!;
     expect(s.phase, QuizPhase.finished);
     expect(s.me.correct, 5);
-    expect(c.read(leaderboardProvider)[me.name], s.me.score);
+    expect(c.read(leaderboardProvider)[me.name], before + s.me.score);
     expect(c.read(badgesProvider)[me.id], contains('Jagoan Gizi'));
     engine.leave();
   });
@@ -131,6 +132,10 @@ void main() {
     final c = await pumpApp(tester);
     final u = c.read(usersProvider.notifier).register(name: 'Uji Baru', email: 'baru@demo.id', password: 'rahasia123', role: Role.parent);
     c.read(sessionProvider.notifier).loginAs(u.id);
+    await tester.pumpAndSettle();
+    expect(find.text('Sebelum mulai'), findsOneWidget, reason: 'akun baru wajib menyetujui privasi lebih dulu');
+    await c.read(usersProvider.notifier).acceptConsent(c.read(usersProvider.notifier).byId(u.id));
+    c.read(routerProvider).go('/app');
     await tester.pumpAndSettle();
     expect(find.text('Selamat Datang!'), findsOneWidget);
     await tester.tap(find.text('Tambah Data Anak'));

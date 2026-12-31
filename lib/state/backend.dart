@@ -143,6 +143,8 @@ class SupabaseBackend {
           strDocumentPath: r['str_document_path'] as String?,
           strReviewNote: r['str_review_note'] as String?,
           avatarPath: r['avatar_path'] as String?,
+          consentVersion: r['consent_version'] as String?,
+          consentAt: r['consent_at'] == null ? null : DateTime.parse(r['consent_at'] as String),
         ),
     ];
   }
@@ -377,6 +379,50 @@ class SupabaseBackend {
     }
     await client.auth.updateUser(UserAttributes(password: next));
   }
+
+  // ------------------------------------------------------------ Persetujuan & akun (v0.9)
+  Future<void> recordConsent(String version) =>
+      client.from('profiles').update({'consent_version': version, 'consent_at': DateTime.now().toUtc().toIso8601String()}).eq('id', userId!);
+
+  /// Hapus akun sendiri beserta semua datanya (Edge Function `account`).
+  Future<void> deleteAccount() async {
+    final r = await client.functions.invoke('account', body: {'action': 'delete', 'confirm': 'HAPUS'});
+    if (r.status != 200) throw StateError('Akun gagal dihapus (${r.status}).');
+    await unsubscribe();
+    await client.auth.signOut();
+  }
+
+  // ------------------------------------------------------------ Reels: suka & komentar (v0.9)
+  /// Jumlah suka & komentar per reel (dihitung server).
+  Future<Map<String, (int, int)>> reelStats() async {
+    final rows = await client.rpc('reel_stats') as List<dynamic>;
+    return {
+      for (final r in rows.cast<Map<String, dynamic>>())
+        r['reel_id'] as String: ((r['likes'] as num).toInt(), (r['comments'] as num).toInt()),
+    };
+  }
+
+  ReelComment _comment(Map<String, dynamic> r) => ReelComment(
+        id: r['id'] as String,
+        reelId: r['reel_id'] as String,
+        userId: r['user_id'] as String,
+        authorName: r['author_name'] as String,
+        authorRole: r['author_role'] == null ? null : Role.values.byName(r['author_role'] as String),
+        body: r['body'] as String,
+        createdAt: DateTime.parse(r['created_at'] as String).toLocal(),
+      );
+
+  Future<List<ReelComment>> comments(String reelId) async {
+    final rows = await client.from('reel_comments').select().eq('reel_id', reelId).order('created_at', ascending: true);
+    return [for (final r in rows) _comment(r)];
+  }
+
+  Future<ReelComment> addComment(String reelId, String body) async {
+    final r = await client.from('reel_comments').insert({'reel_id': reelId, 'body': body}).select().single();
+    return _comment(r);
+  }
+
+  Future<void> deleteComment(String id) => client.from('reel_comments').delete().eq('id', id);
 
   /// Tautan sementara untuk berkas privat (dicek RLS Storage).
   Future<String> signedUrl(String bucket, String path, {int seconds = 300}) =>

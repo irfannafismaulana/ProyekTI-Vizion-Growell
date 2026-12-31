@@ -2,12 +2,22 @@
 
 **Growell** adalah aplikasi pendamping tumbuh kembang **baduta (anak usia 0–24 bulan)** untuk mendukung pencegahan stunting. Aplikasi menghubungkan tiga kelompok pengguna, yaitu **orang tua**, **remaja**, dan **tenaga kesehatan (nakes)**, ditambah **admin** yang memverifikasi nakes.
 
-Versi ini adalah **v0.8**:
+Versi ini adalah **v0.9**:
 - Tampilan mengikuti desain Figma.
 - Dibuat dengan **Flutter** (web + Android).
 - Data disimpan di **Supabase (PostgreSQL)**, baik di laptop sendiri lewat Docker maupun **online** (Supabase cloud).
 
 Daftar fitur yang masih simulasi dan rencana menjadikannya live ada di **[PRD.md](PRD.md)**.
+
+**Baru di v0.9** (siap rekam video demo):
+- **Build standar = versi rilis.** Tombol akun demo, login cepat `/demo/…`, kode OTP contoh, petunjuk sandi, dan alamat database tidak lagi tampil. Untuk build uji internal: `demo.ps1 -Demo` / `build_apk.ps1 -Demo` (atau `--dart-define=GROWELL_DEMO=true`). Mode lokal tanpa database (uji otomatis) tetap menampilkan fitur demo.
+- **Kebijakan Privasi, Syarat Penggunaan, dan Persetujuan** (mengacu UU No. 27/2022 PDP): wajib dicentang saat daftar (dokumen + pernyataan sesuai peran, mis. "orang tua/wali sah" untuk data anak); akun lama diminta menyetujui sekali saat masuk; bisa dibuka tanpa login (`/privacy`, `/terms`); tanggal persetujuan tampil di Pengaturan.
+- **Hapus akun** dari Pengaturan (ketik HAPUS): akun, data anak, konsultasi, dan foto dihapus permanen lewat Edge Function `account`.
+- **Panggilan suara/video sungguhan** lewat Jitsi Meet (menggantikan layar panggilan simulasi): undangan berisi tautan dikirim ke chat; nakes bisa memulai dari chat atau dari jadwal video call/telepon; orang tua bergabung dari kartu jadwal. Pembuat ruang masuk sekali dengan akun Google/GitHub/Facebook (aturan meet.jit.si).
+- **Reels**: jumlah suka & komentar dihitung dari database (bukan angka contoh); komentar sungguhan (tulis, hapus milik sendiri, moderasi oleh nakes/admin); kartu edukasi bawaan tidak lagi berpura-pura diputar.
+- **Data contoh dirapikan**: tidak ada lagi "Contoh"/"STR-CONTOH" atau pemain "Bot" di papan skor.
+- **Akun demo di database online memakai kata sandi kuat** (bukan `demo123`); daftarnya di `supabase/.cloud-accounts.txt` (tidak ikut git). Lokal tetap `demo123`.
+- Migrasi baru: `20261231000001_v09_persetujuan_komentar.sql`. Uji ujung-ke-ujung di `tool/e2e/` (lihat [Pengujian](#pengujian)).
 
 **Baru di v0.8** (gabungan redesain v2 Irfan + fitur v0.7):
 - **Satu tema untuk seluruh aplikasi**: teal `#1A7A72`, latar sage, font Plus Jakarta Sans, logo tunas baru (aturan di [docs/ATURAN_UI.md](docs/ATURAN_UI.md)). Layar tenaga kesehatan, kuis, konsultasi, resep, dan artikel ikut teal — tidak ada lagi warna biru lama.
@@ -33,7 +43,7 @@ Daftar fitur yang masih simulasi dan rencana menjadikannya live ada di **[PRD.md
 - **Dokumen STR asli**: nakes mengunggah PDF/JPG STR saat daftar; admin membuka dokumen aslinya sebelum verifikasi.
 - **Foto tersimpan** (v0.6; fitur foto dihapus di v0.7 — data diinput manual).
 - **Push notification (Firebase)**: pesan konsultasi, catatan, jadwal kontrol, verifikasi STR, dan pengingat harian. Aktif setelah konfigurasi Firebase diisi.
-- **Mode rilis** (`-Release` / `GROWELL_DEMO=false`): tanpa tombol akun demo dan fitur simulasi.
+- **Mode rilis** (v0.9: bawaan; `-Demo` / `GROWELL_DEMO=true` untuk build uji): tanpa tombol akun demo dan fitur simulasi.
 - **Build Android (APK)**.
 
 **Baru di v0.5** (mengikuti desain di folder `update svg`):
@@ -154,7 +164,7 @@ docker info           # harus berjalan tanpa error (Docker Desktop sudah dibuka)
 
 | Cara | Yang dibutuhkan | Data |
 | --- | --- | --- |
-| **HP Android**: pasang APK `Growell-v0.8.0-demo.apk` (minta ke tim) | HP Android, internet | Database online bersama |
+| **HP Android**: pasang APK `Growell-v0.9.0.apk` (minta ke tim) | HP Android, internet | Database online bersama |
 | **Laptop, Mode A**: `flutter run -d chrome` | Git + Flutter + Chrome | Data contoh di memori (hilang saat dimuat ulang) |
 | **Laptop, Mode C**: database online | Git + Flutter + Chrome + file `supabase_cloud.json` (minta ke tim, tidak ada di GitHub) | Database online bersama |
 | **Laptop, Mode B**: database di laptop sendiri | + Docker Desktop + Node.js | Database lokal (paling lengkap untuk uji) |
@@ -225,8 +235,8 @@ Perbedaan dengan lokal:
 - Database online sudah memakai skema **v0.8** (kuis live, AI, STR, jadwal & rekomendasi nakes, foto profil). Migrasi baru berikutnya perlu dikirim dulu — lihat [Pindah ke Supabase cloud](#pindah-ke-supabase-cloud).
 - Tanggal data contoh mengikuti hari saat data dimasukkan (3 Nov 2026), jadi lama-lama terlihat "lampau".
 
-### Mode rilis (tanpa fitur demo)
-Tambahkan `-Release` (atau `--dart-define=GROWELL_DEMO=false` pada `flutter run/build`): tombol akun demo, kode OTP contoh, rute `/demo/…`, dan tombol "foto contoh / tanpa foto (demo)" disembunyikan. Database produksi dibuat **tanpa** `--include-seed`.
+### Mode rilis & mode demo
+Sejak v0.9 **semua build standar adalah versi rilis**: tombol akun demo, kode OTP contoh, rute `/demo/…`, petunjuk sandi, dan alamat database disembunyikan. Untuk build uji internal tambahkan `-Demo` pada `demo.ps1`/`build_apk.ps1` (atau `--dart-define=GROWELL_DEMO=true`). Mode A (tanpa database) selalu menampilkan fitur demo. Database produksi dibuat **tanpa** `--include-seed`.
 
 ### AI (NanoGPT) — opsional
 1. Salin `supabase/functions/.env.example` menjadi `supabase/functions/.env` lalu isi `NANOGPT_API_KEY` (dari https://nano-gpt.com/api). File ini diabaikan git.
@@ -245,8 +255,8 @@ Tanpa kunci, asisten tetap berjalan dengan jawaban berbasis aturan dan menampilk
 ### Build Android (APK)
 Butuh Android SDK + JDK 17 (`flutter doctor` baris *Android toolchain* bercentang).
 ```powershell
-powershell -ExecutionPolicy Bypass -File build_apk.ps1            # hasil: dist\Growell-v0.8.0-demo.apk (ada tombol akun demo)
-powershell -ExecutionPolicy Bypass -File build_apk.ps1 -Release   # hasil: dist\Growell-v0.8.0.apk (tanpa fitur demo)
+powershell -ExecutionPolicy Bypass -File build_apk.ps1            # hasil: dist\Growell-v0.9.0.apk (versi rilis)
+powershell -ExecutionPolicy Bypass -File build_apk.ps1 -Demo      # hasil: dist\Growell-v0.9.0-demo.apk (ada tombol akun demo)
 ```
 Nama aplikasi di HP: **Growell**, ikon dari logo Growell (`assets/icon/`). Untuk mengganti ikon: ubah `assets/logo_icon.png`, lalu `dart run tool/make_icon.dart` dan `dart run flutter_launcher_icons`.
 APK memakai database **online** (HP tidak bisa menjangkau `127.0.0.1` laptop). Tambahkan `--dart-define-from-file=firebase_config.json` untuk push notification. Build ini masih ditandatangani kunci *debug*; untuk Play Store buat *keystore* rilis sendiri.
@@ -255,7 +265,7 @@ APK memakai database **online** (HP tidak bisa menjangkau `127.0.0.1` laptop). T
 
 ## Akun demo
 
-Password semua akun: **`demo123`**.
+Password semua akun di **database lokal / Mode A**: **`demo123`**. Akun yang sama di **database online** memakai kata sandi kuat yang berbeda-beda (minta ke pengelola; tersimpan di `supabase/.cloud-accounts.txt`, tidak ikut git).
 
 | Peran | Email | Isi data |
 | --- | --- | --- |
@@ -271,7 +281,7 @@ Password semua akun: **`demo123`**.
 | Admin | `admin@demo.id` | Verifikasi STR nakes |
 
 Cara masuk:
-- Isi email dan password di halaman login, atau klik tombol akun demo.
+- Isi email dan password di halaman login. Tombol akun demo hanya ada di Mode A atau build `-Demo`.
 - Untuk mencoba chat realtime, buka dua jendela Chrome: satu masuk sebagai `rani@demo.id`, satu lagi sebagai `sarah@demo.id`.
 
 Mencoba fitur akun:
@@ -320,9 +330,20 @@ Untuk pameran, tekan **F11** di Chrome agar tampil layar penuh.
 ## Pengujian
 
 ```bash
-flutter analyze              # analisis kode
-flutter test                 # 127 uji aplikasi (berjalan pada mode lokal, tanpa Docker)
-npx supabase test db         # 58 uji hak akses RLS + kuis live + jadwal/rekomendasi nakes di database (Supabase lokal harus berjalan)
+flutter analyze --no-fatal-infos      # analisis kode
+dart run tool/check_ui_rules.dart     # aturan token UI (docs/ATURAN_UI.md)
+flutter test                          # uji aplikasi (mode lokal, tanpa Docker)
+npx supabase@2.122.1 test db          # 85 uji hak akses RLS di database (Supabase lokal harus berjalan)
+```
+
+Uji ujung-ke-ujung di browser (Chrome headless) terhadap Supabase lokal — data diubah, jadi jalankan `npx supabase@2.122.1 db reset` sesudahnya:
+
+```bash
+flutter build web --profile --dart-define-from-file=supabase_local.json
+node tool/e2e/serve.js build/web 8095                          # jendela terpisah
+node tool/e2e/crawl.js http://localhost:8095 build/e2e         # semua halaman tiap peran + teks "khusus uji"
+node tool/e2e/flows.js http://localhost:8095 build/e2e         # klik fungsi utama, dicek ke database
+node tool/e2e/api_v09_test.js http://127.0.0.1:54321 <publishable key lokal>
 ```
 
 ---
@@ -361,7 +382,7 @@ test/                     Uji Flutter (unit + widget)
 supabase_local.json       URL + kunci publik Supabase lokal
 supabase_cloud.json       URL + kunci publik Supabase online (contoh: supabase_cloud.example.json)
 firebase_config.json      Konfigurasi Firebase (opsional, tidak di-commit; contoh: firebase_config.example.json)
-demo.ps1                  Skrip demo sekali jalan (Windows): lokal, -Reset, -Cloud, -Release
+demo.ps1                  Skrip demo sekali jalan (Windows): lokal, -Reset, -Cloud, -Demo
 PRD.md                    Fitur yang masih simulasi & rencana menjadikannya live
 ```
 

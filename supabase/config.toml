@@ -433,3 +433,6 @@ verify_jwt = true
 
 [functions.reminders]
 verify_jwt = false
+
+[functions.account]
+verify_jwt = true

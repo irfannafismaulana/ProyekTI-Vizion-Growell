@@ -71,7 +71,13 @@ class SettingsPage extends ConsumerWidget {
         const SizedBox(height: GwSpace.s6),
         const SectionHeader('Lainnya'),
         _Group(children: [
-          _Row(icon: Icons.shield_outlined, title: 'Privasi & data anak', onTap: () => _showPrivacy(context)),
+          _Row(
+            icon: Icons.shield_outlined,
+            title: 'Kebijakan Privasi',
+            subtitle: u.consentAt == null ? null : 'Disetujui ${fmtDate(u.consentAt!)}',
+            onTap: () => context.push('/privacy'),
+          ),
+          _Row(icon: Icons.description_outlined, title: 'Syarat Penggunaan', onTap: () => context.push('/terms')),
           _Row(icon: Icons.info_outline_rounded, title: 'Tentang Growell', onTap: () => _showAbout(context)),
         ]),
         const SizedBox(height: GwSpace.s6),
@@ -81,6 +87,15 @@ class SettingsPage extends ConsumerWidget {
           icon: const Icon(Icons.logout_rounded),
           label: const Text('Keluar'),
         ),
+        if (u.role != Role.admin) ...[
+          const SizedBox(height: GwSpace.s2),
+          TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: GwColors.kurangFg),
+            onPressed: () => _deleteAccount(context, ref, u),
+            icon: const Icon(Icons.delete_forever_outlined),
+            label: const Text('Hapus akun'),
+          ),
+        ],
         const SizedBox(height: GwSpace.s3),
         Text('Growell versi $appVersion', textAlign: TextAlign.center, style: GwText.caption.copyWith(color: GwColors.textMuted)),
       ],
@@ -338,19 +353,63 @@ Future<void> _changePassword(BuildContext context, WidgetRef ref, AppUser u) asy
   if (saved == true) messenger.showSnackBar(const SnackBar(content: Text('Kata sandi berhasil diganti.')));
 }
 
-void _showPrivacy(BuildContext context) => showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Privasi & data anak'),
-        content: Text(
-          'Data pertumbuhan, makanan, dan foto anak hanya dapat dilihat oleh orang tua dan tenaga kesehatan '
-          'terverifikasi yang memantau. Foto disimpan di penyimpanan privat dan hanya dibuka lewat tautan sementara. '
-          'Untuk menghapus akun beserta seluruh data, hubungi admin Growell.',
-          style: GwText.bodyM.copyWith(color: GwColors.textSecondary),
+/// Hapus akun permanen: wajib mengetik HAPUS. Data anak, konsultasi, foto ikut terhapus.
+Future<void> _deleteAccount(BuildContext context, WidgetRef ref, AppUser u) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final confirm = TextEditingController();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) {
+      String? error;
+      var busy = false;
+      return StatefulBuilder(
+        builder: (c, setState) => AlertDialog(
+          title: const Text('Hapus akun?'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              u.role == Role.parent
+                  ? 'Akun, data anak, riwayat pertumbuhan, catatan makan, konsultasi, dan foto akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.'
+                  : 'Akun beserta konsultasi, catatan, dan berkas Anda akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.',
+              style: GwText.bodyM.copyWith(color: GwColors.textSecondary),
+            ),
+            const SizedBox(height: GwSpace.s3),
+            TextField(controller: confirm, decoration: const InputDecoration(labelText: 'Ketik HAPUS untuk mengonfirmasi')),
+            if (error != null) ...[
+              const SizedBox(height: GwSpace.s2),
+              Text(error!, style: GwText.caption.copyWith(color: GwColors.kurangFg)),
+            ],
+          ]),
+          actions: [
+            TextButton(onPressed: busy ? null : () => Navigator.pop(c, false), child: const Text('Batal')),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: GwColors.kurangFg),
+              onPressed: busy
+                  ? null
+                  : () async {
+                      if (confirm.text.trim() != 'HAPUS') {
+                        setState(() => error = 'Ketik HAPUS dengan huruf kapital.');
+                        return;
+                      }
+                      setState(() => busy = true);
+                      try {
+                        await ref.read(usersProvider.notifier).deleteAccount(u);
+                        if (c.mounted) Navigator.pop(c, true);
+                      } catch (e) {
+                        setState(() {
+                          busy = false;
+                          error = _message(e);
+                        });
+                      }
+                    },
+              child: Text(busy ? 'Menghapus...' : 'Hapus permanen'),
+            ),
+          ],
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Tutup'))],
-      ),
-    );
+      );
+    },
+  );
+  if (ok == true) messenger.showSnackBar(const SnackBar(content: Text('Akun dan seluruh data telah dihapus.')));
+}
 
 void _showAbout(BuildContext context) => showDialog<void>(
       context: context,

@@ -1,16 +1,16 @@
-# Menjalankan GroWell v0.6.
+# Menjalankan Growell v0.9.
 # Pakai: powershell -ExecutionPolicy Bypass -File demo.ps1            (Supabase lokal, data tetap)
 #        powershell -ExecutionPolicy Bypass -File demo.ps1 -Reset     (Supabase lokal, kembalikan data contoh)
 #        powershell -ExecutionPolicy Bypass -File demo.ps1 -Cloud     (Supabase online, tanpa Docker)
-#        tambahkan -Release untuk tampilan rilis (tanpa tombol/akun demo)
-param([switch]$Reset, [switch]$Cloud, [switch]$Release)
+#        tambahkan -Demo untuk build uji internal (tombol akun demo, login cepat). Standar = tampilan rilis.
+param([switch]$Reset, [switch]$Cloud, [switch]$Demo)
 
 Set-Location $PSScriptRoot
 $cli = 'supabase@2.122.1'
 
 # Argumen tambahan untuk flutter run.
 $extra = @()
-if ($Release) { $extra += '--dart-define=GROWELL_DEMO=false' }
+if ($Demo) { $extra += '--dart-define=GROWELL_DEMO=true' }
 
 # PRD F8: konfigurasi Firebase (opsional). firebase_config.json -> dart-define + web/firebase-config.js
 if (Test-Path 'firebase_config.json') {
@@ -29,7 +29,7 @@ if ($Cloud) {
     exit 1
   }
   Write-Host 'Menjalankan aplikasi dengan Supabase online (http://localhost:8093)...' -ForegroundColor Cyan
-  if (-not $Release) { Write-Host '    Akun demo: rani@demo.id / sarah@demo.id / dina@demo.id / admin@demo.id  password: demo123' }
+  Write-Host '    Masuk dengan akun yang sudah dibuat (sandi akun online tidak dicantumkan di sini).'
   flutter run -d chrome --web-port 8093 --dart-define-from-file=supabase_cloud.json @extra
   exit $LASTEXITCODE
 }
@@ -59,5 +59,5 @@ if ($Reset) {
 
 Write-Host '3/3 Menjalankan aplikasi di Chrome (http://localhost:8093)...' -ForegroundColor Cyan
 Write-Host '    Studio (lihat tabel): http://127.0.0.1:54323   Email OTP (Mailpit): http://127.0.0.1:54324'
-if (-not $Release) { Write-Host '    Akun demo: rani@demo.id / sarah@demo.id / dina@demo.id / admin@demo.id  password: demo123' }
+  Write-Host '    Akun demo lokal: rani@demo.id / sarah@demo.id / dina@demo.id / admin@demo.id  password: demo123'
 flutter run -d chrome --web-port 8093 --dart-define-from-file=supabase_local.json @extra

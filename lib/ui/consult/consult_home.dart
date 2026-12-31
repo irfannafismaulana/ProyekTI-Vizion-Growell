@@ -84,9 +84,12 @@ class _ConsultHomeState extends ConsumerState<ConsultHome> {
             const SectionHeader('Jadwal'),
             ScheduleTicket(
               date: appt.date,
-              title: 'Kontrol ${child!.name}',
-              subtitle: users.where((u) => u.id == appt.doctorId).firstOrNull?.name ?? 'Tenaga kesehatan',
-              note: notes.isNotEmpty ? 'Catatan konsultasi sebelumnya tersedia' : null,
+              title: appt.kind == VisitKind.kontrol ? 'Kontrol ${child!.name}' : '${appt.kind.label} · ${child!.name}',
+              subtitle: '${users.where((u) => u.id == appt.doctorId).firstOrNull?.name ?? 'Tenaga kesehatan'} · ${fmtTime(appt.date)} WIB',
+              note: appt.kind != VisitKind.kontrol
+                  ? 'Ketuk untuk bergabung ke panggilan'
+                  : (notes.isNotEmpty ? 'Catatan konsultasi sebelumnya tersedia' : null),
+              onTap: appt.kind != VisitKind.kontrol ? () => joinScheduledCall(appt) : null,
             ),
             const SizedBox(height: GwSpace.s6),
           ],

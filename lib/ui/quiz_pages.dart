@@ -781,10 +781,8 @@ class _Lobby extends ConsumerWidget {
                               style: TextStyle(color: textGray, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 0.5),
                             ),
                             const SizedBox(height: 4),
-                            SelectableText(
-                              s.code,
-                              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: brandBlue, letterSpacing: 2),
-                            ),
+                            Semantics(label: 'Kode ruang ${s.code}', child: ExcludeSemantics(child: SelectableText(s.code,
+                                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: brandBlue, letterSpacing: 2)))),
                           ],
                         ),
                       ),
