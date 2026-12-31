@@ -241,17 +241,39 @@ class Article {
     required this.audience,
     required this.minutes,
     this.isReel = false,
+    this.category = 'Edukasi',
+    this.cover,
+    this.sources = const [],
   });
 
   final String id;
   final String title;
   final String summary;
+
+  /// Isi artikel. Format sederhana per paragraf (dipisah baris kosong):
+  /// `## Subjudul`, baris `• poin`, dan `> catatan penting` (kotak sorotan).
   final String body;
+
+  /// Kategori untuk filter di halaman Artikel (mis. "Stunting", "ASI & MPASI").
+  final String category;
+
+  /// Ilustrasi sampul di `assets/edu/` (opsional).
+  final String? cover;
+
+  /// Rujukan resmi yang dipakai menyusun artikel.
+  final List<ArticleSource> sources;
 
   /// Peran yang menjadi sasaran konten (personalisasi ER-3.1).
   final Set<Role> audience;
   final int minutes;
   final bool isReel;
+}
+
+/// Rujukan artikel edukasi (judul + tautan).
+class ArticleSource {
+  const ArticleSource(this.title, this.url);
+  final String title;
+  final String url;
 }
 
 class Message {
@@ -509,6 +531,8 @@ class Reel {
     required this.audience,
     required this.colors,
     this.image,
+    this.cover,
+    this.videoAsset,
     this.articleId,
     this.videoUrl,
     this.authorId,
@@ -558,7 +582,14 @@ class Reel {
   final int comments;
   final Set<Role> audience;
   final List<int> colors;
+  /// Foto penuh layar (mis. `assets/reel_mpasi.jpg`).
   final String? image;
+
+  /// Ilustrasi kartu edukasi di `assets/edu/` (ditaruh di tengah kartu).
+  final String? cover;
+
+  /// Video edukasi bawaan di `assets/reels/` (diputar tanpa internet).
+  final String? videoAsset;
 
   /// Artikel lanjutan untuk tombol "Selengkapnya".
   final String? articleId;
@@ -568,7 +599,11 @@ class Reel {
   final String? storagePath;
   final DateTime? createdAt;
 
+  /// Video unggahan nakes (dari Storage).
   bool get isVideo => videoUrl != null;
+
+  /// Punya video yang bisa diputar: unggahan nakes atau video bawaan aplikasi.
+  bool get hasVideo => videoUrl != null || videoAsset != null;
 }
 
 /// Komentar pada Reels (v0.9). Nama penulis disalin server saat menulis.

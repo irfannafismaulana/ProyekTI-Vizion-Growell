@@ -30,11 +30,11 @@
     "warna-literal": 2
   },
   "lib/ui/education_pages.dart": {
-    "warna-material": 20,
-    "ukuran-huruf": 13,
+    "warna-material": 19,
+    "ukuran-huruf": 8,
     "gradasi": 3,
-    "warna-literal": 7,
-    "sudut-literal": 5
+    "warna-literal": 6,
+    "sudut-literal": 3
   },
   "lib/ui/growth_pages.dart": {
     "ukuran-huruf": 16,

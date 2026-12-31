@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
@@ -10,6 +9,8 @@ import '../state/providers.dart';
 import '../util/download.dart';
 import 'common.dart';
 import 'reels/reel_comments.dart';
+
+export 'education/articles.dart';
 
 /// Konten yang relevan untuk peran pengguna (personalisasi ER-3.1).
 bool _forRole(Set<Role> audience, Role role) => role == Role.parent || role == Role.teen ? audience.contains(role) : true;
@@ -98,13 +99,24 @@ class _ReelViewState extends ConsumerState<_ReelView> {
 
   Future<void> _loadVideo() async {
     final url = widget.reel.videoUrl;
-    if (url == null || _video != null) return;
-    final c = VideoPlayerController.networkUrl(Uri.parse(url));
+    final asset = widget.reel.videoAsset;
+    if (_video != null) {
+      // Video bawaan diputar otomatis saat reel kembali tampil.
+      if (asset != null && _video!.value.isInitialized) await _video!.play();
+      return;
+    }
+    if (url == null && asset == null) return;
+    final c = asset != null ? VideoPlayerController.asset(asset) : VideoPlayerController.networkUrl(Uri.parse(url!));
     _video = c;
     c.addListener(_onVideo);
     try {
       await c.initialize();
       await c.setLooping(true);
+      // Video edukasi bawaan tanpa suara: aman diputar otomatis (juga di web).
+      if (asset != null) {
+        await c.setVolume(0);
+        if (widget.active) await c.play();
+      }
     } catch (_) {
       _videoFailed = true;
     }
@@ -224,10 +236,34 @@ class _ReelViewState extends ConsumerState<_ReelView> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (r.isVideo)
+          if (r.hasVideo)
             _videoSurface(r)
           else if (r.image != null)
             Image.asset(r.image!, fit: BoxFit.cover)
+          else if (r.cover case final cover?)
+            ColoredBox(
+              color: Color(r.colors.first),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(GwSpace.s6, 64, 76, 200),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: Container(
+                          decoration: const BoxDecoration(color: GwColors.surface, borderRadius: GwRadius.leaf, boxShadow: GwShadow.soft),
+                          padding: const EdgeInsets.all(GwSpace.s3),
+                          child: Image.asset(cover, fit: BoxFit.contain, semanticLabel: r.title),
+                        ),
+                      ),
+                      GwSpace.gapLg,
+                      box(r.headline, 22),
+                      box(r.subline, 17),
+                    ],
+                  ),
+                ),
+              ),
+            )
           else
             DecoratedBox(
               decoration: BoxDecoration(
@@ -249,7 +285,7 @@ class _ReelViewState extends ConsumerState<_ReelView> {
               ),
             ),
           ),
-          if (r.isVideo && !_playing && !(_videoFailed || !(_video?.value.isInitialized ?? false)))
+          if (r.hasVideo && !_playing && !(_videoFailed || !(_video?.value.isInitialized ?? false)))
             const Center(
               child: Icon(Icons.play_circle_fill, color: Colors.white70, size: 84, shadows: [Shadow(blurRadius: 10)]),
             ),
@@ -348,7 +384,7 @@ class _ReelViewState extends ConsumerState<_ReelView> {
               ],
             ),
           ),
-          if (r.isVideo)
+          if (r.hasVideo)
             Positioned(
               left: 16,
               right: 12,
@@ -369,145 +405,6 @@ class _ReelViewState extends ConsumerState<_ReelView> {
                 ],
               ),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-// ================================================================ Artikel
-class EducationPage extends ConsumerStatefulWidget {
-  const EducationPage({super.key});
-  @override
-  ConsumerState<EducationPage> createState() => _EducationPageState();
-}
-
-class _EducationPageState extends ConsumerState<EducationPage> {
-  String _query = '';
-  bool _savedOnly = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final role = ref.watch(currentUserProvider)!.role;
-    final saved = ref.watch(bookmarksProvider);
-    final arts = articles
-        .where((a) => _forRole(a.audience, role))
-        .where((a) => _query.isEmpty || a.title.toLowerCase().contains(_query.toLowerCase()))
-        .where((a) => !_savedOnly || saved.contains(a.id))
-        .toList();
-    return Scaffold(
-      backgroundColor: pageBg,
-      appBar: AppBar(title: const Text('Artikel Edukasi')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          TextField(
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: 'Cari artikel',
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-            ),
-            onChanged: (v) => setState(() => _query = v),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [FilterChip(label: const Text('Tersimpan'), selected: _savedOnly, onSelected: (v) => setState(() => _savedOnly = v))],
-          ),
-          const SizedBox(height: 6),
-          if (arts.isEmpty) const EmptyState(icon: Icons.search_off, text: 'Artikel tidak ditemukan. Coba kata kunci lain.'),
-          for (final a in arts) ArticleTile(article: a),
-        ],
-      ),
-    );
-  }
-}
-
-class ArticleTile extends ConsumerWidget {
-  const ArticleTile({super.key, required this.article});
-  final Article article;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final saved = ref.watch(bookmarksProvider).contains(article.id);
-    return GwCard(
-      onTap: () => context.push('/article/${article.id}'),
-      padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(color: const Color(0xFFD5EBE6), borderRadius: BorderRadius.circular(14)),
-            child: const Icon(Icons.article_outlined, color: brandBlue, size: 26),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  article.title,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, color: textDark),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  article.summary,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: textGray, fontSize: 13.5),
-                ),
-                const SizedBox(height: 4),
-                Text('${article.minutes} menit baca', style: const TextStyle(color: textGray, fontSize: 12)),
-              ],
-            ),
-          ),
-          Icon(saved ? Icons.bookmark : Icons.bookmark_border, color: saved ? brandBlue : textGray),
-        ],
-      ),
-    );
-  }
-}
-
-class ArticlePage extends ConsumerWidget {
-  const ArticlePage({super.key, required this.articleId});
-  final String articleId;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final a = articles.firstWhere((x) => x.id == articleId);
-    final saved = ref.watch(bookmarksProvider).contains(a.id);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Artikel'),
-        actions: [
-          IconButton(
-            tooltip: saved ? 'Hapus dari simpanan' : 'Simpan',
-            icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border),
-            onPressed: () => ref.read(bookmarksProvider.notifier).toggle(a.id),
-          ),
-          IconButton(
-            tooltip: 'Bagikan',
-            icon: const Icon(Icons.share_outlined),
-            onPressed: () async {
-              final ok = await shareText(a.title, '${a.title} — ${a.summary} (Growell)');
-              if (!ok) await Clipboard.setData(ClipboardData(text: '${a.title} — ${a.summary} (Growell)'));
-              if (context.mounted) showInfo(context, 'Ringkasan artikel siap dibagikan ke WhatsApp/Instagram.');
-            },
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(
-            a.title,
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: textDark),
-          ),
-          const SizedBox(height: 8),
-          Text('${a.minutes} menit baca', style: const TextStyle(color: textGray)),
-          const SizedBox(height: 16),
-          Text(a.body, style: const TextStyle(height: 1.6, fontSize: 15.5)),
         ],
       ),
     );
