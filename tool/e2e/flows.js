@@ -77,7 +77,8 @@ async function closeJitsi(b, p) {
       await sleep(1500);
       const refused = await reg.has(/Centang persetujuan/);
       const none = sql(`select count(*) from profiles where email='${email}'`) === '0';
-      const boxes = await reg.ev(`[...document.querySelectorAll('[role="checkbox"]')].map(e => { e.scrollIntoView({block:'center'}); const r = e.getBoundingClientRect(); return {x: r.left + r.width/2, y: r.top + r.height/2}; })`);
+      // Chip peran juga ber-role checkbox: dua yang terakhir adalah kotak persetujuan.
+      const boxes = await reg.ev(`[...document.querySelectorAll('[role="checkbox"]')].slice(-2).map(e => { e.scrollIntoView({block:'center'}); const r = e.getBoundingClientRect(); return {x: r.left + r.width/2, y: r.top + r.height/2}; })`);
       for (const r of boxes) { await reg.tapAt(r.x, r.y); await sleep(300); }
       await reg.click(/^Daftar$/);
       for (let i = 0; i < 30 && sql(`select coalesce(consent_version,'') from profiles where email='${email}'`) === ''; i++) await sleep(500);
@@ -86,6 +87,7 @@ async function closeJitsi(b, p) {
       return refused && none && saved;
     });
     await step('akun baru: hapus akun dari Pengaturan', reg, async () => {
+      if (sql(`select count(*) from profiles where email='${email}' and role='parent'`) !== '1') return false; // akun harus benar-benar ada dulu
       await reg.go('/settings');
       await sleep(1000);
       await reg.click(/^Hapus akun$/);
