@@ -67,7 +67,7 @@ class OfflineStore {
     try {
       final r = await (cached == null ? fetch() : fetch().timeout(_timeout));
       _fresh[name] = r;
-      return _merge(uid, name, r);
+      return await _merge(uid, name, r);
     } catch (e) {
       if (!isNetworkError(e)) rethrow;
       _failed = true;
