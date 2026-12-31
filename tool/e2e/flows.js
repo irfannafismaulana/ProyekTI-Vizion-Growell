@@ -267,12 +267,6 @@ async function closeJitsi(b, p) {
       await closeJitsi(b, sarah);
       return after > before && msg.includes('dimulai');
     });
-    await step('nakes: moderasi komentar Reels', sarah, async () => {
-      await sarah.click(/^Menu$/); await sleep(600);
-      await sarah.click(/^Video Edukasi$/); await sleep(800);
-      // nakes memoderasi lewat Reels orang tua tidak tersedia di menu: cek lewat API RLS (diuji pgTAP)
-      return true;
-    });
     await step('nakes: ekspor rekap CSV', sarah, async () => {
       for (let k = 0; k < 5 && (await sarah.click(/^Kembali$/)); k++) await sleep(500);
       await sarah.click(/^Menu$/); await sleep(800);
