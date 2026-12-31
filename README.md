@@ -2,15 +2,22 @@
 
 **Growell** adalah aplikasi pendamping tumbuh kembang **baduta (anak usia 0–24 bulan)** untuk mendukung pencegahan stunting. Aplikasi menghubungkan tiga kelompok pengguna, yaitu **orang tua**, **remaja**, dan **tenaga kesehatan (nakes)**, ditambah **admin** yang memverifikasi nakes.
 
-Versi ini adalah **v0.9**:
+Versi ini adalah **v0.9.1**:
 - Tampilan mengikuti desain Figma.
 - Dibuat dengan **Flutter** (web + Android).
 - Data disimpan di **Supabase (PostgreSQL)**, baik di laptop sendiri lewat Docker maupun **online** (Supabase cloud).
 
-Daftar fitur yang masih simulasi dan rencana menjadikannya live ada di **[PRD.md](PRD.md)**.
+Daftar fitur yang masih simulasi dan rencana menjadikannya live ada di **[docs/PRD.md](docs/PRD.md)**.
+
+**Baru di v0.9.1** (gabungan v0.9 + "rapikan untuk pameran" dari Irfan):
+- **Login, Daftar, dan Lupa password** memakai tampilan v2 (kartu daun, token warna). Tombol akun demo dan rute `/demo/…` dihapus di semua mode: setiap peran masuk lewat email dan password.
+- **Layar kuis dipecah** menjadi `lib/ui/quiz/` (beranda, ruang, main, hasil) dan memakai token warna.
+- **APK**: opsi `-Lokal` (tanpa internet) dan `-Kecil` (HP 64-bit), serta kunci rilis bersama (lihat [docs/RILIS_APK.md](docs/RILIS_APK.md)). Bawaan tetap versi rilis; `-Demo` untuk build uji.
+- **Penyegar data demo**: [`supabase/scripts/segarkan_data_demo.sql`](supabase/scripts/segarkan_data_demo.sql).
+- Dokumen dirapikan ke `docs/`. Tidak ada migrasi database baru.
 
 **Baru di v0.9** (siap rekam video demo):
-- **Build standar = versi rilis.** Tombol akun demo, login cepat `/demo/…`, kode OTP contoh, petunjuk sandi, dan alamat database tidak lagi tampil. Untuk build uji internal: `demo.ps1 -Demo` / `build_apk.ps1 -Demo` (atau `--dart-define=GROWELL_DEMO=true`). Mode lokal tanpa database (uji otomatis) tetap menampilkan fitur demo.
+- **Build standar = versi rilis.** Kode OTP contoh, petunjuk sandi, dan alamat database tidak lagi tampil. Untuk build uji internal: `demo.ps1 -Demo` / `build_apk.ps1 -Demo` (atau `--dart-define=GROWELL_DEMO=true`). Mode lokal tanpa database (uji otomatis) tetap menampilkan fitur demo.
 - **Kebijakan Privasi, Syarat Penggunaan, dan Persetujuan** (mengacu UU No. 27/2022 PDP): wajib dicentang saat daftar (dokumen + pernyataan sesuai peran, mis. "orang tua/wali sah" untuk data anak); akun lama diminta menyetujui sekali saat masuk; bisa dibuka tanpa login (`/privacy`, `/terms`); tanggal persetujuan tampil di Pengaturan.
 - **Hapus akun** dari Pengaturan (ketik HAPUS): akun, data anak, konsultasi, dan foto dihapus permanen lewat Edge Function `account`.
 - **Panggilan suara/video sungguhan** lewat Jitsi Meet (menggantikan layar panggilan simulasi): undangan berisi tautan dikirim ke chat; nakes bisa memulai dari chat atau dari jadwal video call/telepon; orang tua bergabung dari kartu jadwal. Pembuat ruang masuk sekali dengan akun Google/GitHub/Facebook (aturan meet.jit.si).
@@ -25,7 +32,7 @@ Daftar fitur yang masih simulasi dan rencana menjadikannya live ada di **[PRD.md
 - **Foto profil**: orang tua, remaja, dan nakes memasang foto sendiri; orang tua memasang **foto tiap anak**. Foto nakes tampil di Konsultasi, chat, dan rekomendasi; foto anak tampil di beranda dan dashboard nakes. Disimpan di bucket privat `avatars` (hanya pemilik, orang tua, dan nakes terverifikasi yang bisa melihat).
 - **Beranda orang tua**: foto orang tua + sapaan ("Selamat pagi") + nama, lalu kartu anak dengan foto (ketuk untuk ganti foto / ganti anak).
 - **Halaman Pengaturan** (tab Profil orang tua/remaja/admin, menu nakes, atau ketuk foto di kepala halaman): foto & data diri, data anak, **ganti kata sandi**, pengingat jadwal, privasi, tentang, keluar.
-- Teks "simulasi", "contoh fiktif", dan label "Draf" dihapus dari tampilan (tombol akun demo di login tetap ada untuk demo).
+- Teks "simulasi", "contoh fiktif", dan label "Draf" dihapus dari tampilan. Halaman login tidak lagi punya tombol akun demo: semua peran masuk lewat email dan password.
 - Migrasi baru: `20261210000001_foto_profil_v08.sql`.
 
 **Baru di v0.7:**
@@ -43,7 +50,7 @@ Daftar fitur yang masih simulasi dan rencana menjadikannya live ada di **[PRD.md
 - **Dokumen STR asli**: nakes mengunggah PDF/JPG STR saat daftar; admin membuka dokumen aslinya sebelum verifikasi.
 - **Foto tersimpan** (v0.6; fitur foto dihapus di v0.7 — data diinput manual).
 - **Push notification (Firebase)**: pesan konsultasi, catatan, jadwal kontrol, verifikasi STR, dan pengingat harian. Aktif setelah konfigurasi Firebase diisi.
-- **Mode rilis** (v0.9: bawaan; `-Demo` / `GROWELL_DEMO=true` untuk build uji): tanpa tombol akun demo dan fitur simulasi.
+- **Mode rilis** (v0.9: bawaan; `-Demo` / `GROWELL_DEMO=true` untuk build uji): tanpa kode OTP contoh dan fitur simulasi.
 - **Build Android (APK)**.
 
 **Baru di v0.5** (mengikuti desain di folder `update svg`):
@@ -164,7 +171,7 @@ docker info           # harus berjalan tanpa error (Docker Desktop sudah dibuka)
 
 | Cara | Yang dibutuhkan | Data |
 | --- | --- | --- |
-| **HP Android**: pasang APK `Growell-v0.9.0.apk` (minta ke tim) | HP Android, internet | Database online bersama |
+| **HP Android**: pasang APK `Growell-v0.9.1.apk` (minta ke tim) | HP Android, internet | Database online bersama |
 | **Laptop, Mode A**: `flutter run -d chrome` | Git + Flutter + Chrome | Data contoh di memori (hilang saat dimuat ulang) |
 | **Laptop, Mode C**: database online | Git + Flutter + Chrome + file `supabase_cloud.json` (minta ke tim, tidak ada di GitHub) | Database online bersama |
 | **Laptop, Mode B**: database di laptop sendiri | + Docker Desktop + Node.js | Database lokal (paling lengkap untuk uji) |
@@ -200,7 +207,7 @@ npx supabase@2.122.1 start   # pertama kali: mengunduh image Docker ±2–3 GB, 
 flutter run -d chrome --web-port 8093 --dart-define-from-file=supabase_local.json
 ```
 
-Aplikasi terbuka di Chrome pada **http://localhost:8093**. Mode yang sedang aktif (lokal/Supabase) tertulis di halaman login, di bawah tombol akun demo.
+Aplikasi terbuka di Chrome pada **http://localhost:8093**. Masuk dengan salah satu [akun demo](#akun-demo) lewat formulir login.
 
 Perintah lain:
 ```bash
@@ -236,7 +243,7 @@ Perbedaan dengan lokal:
 - Tanggal data contoh mengikuti hari saat data dimasukkan (3 Nov 2026), jadi lama-lama terlihat "lampau".
 
 ### Mode rilis & mode demo
-Sejak v0.9 **semua build standar adalah versi rilis**: tombol akun demo, kode OTP contoh, rute `/demo/…`, petunjuk sandi, dan alamat database disembunyikan. Untuk build uji internal tambahkan `-Demo` pada `demo.ps1`/`build_apk.ps1` (atau `--dart-define=GROWELL_DEMO=true`). Mode A (tanpa database) selalu menampilkan fitur demo. Database produksi dibuat **tanpa** `--include-seed`.
+Sejak v0.9 **semua build standar adalah versi rilis**: kode OTP contoh, petunjuk sandi, dan petunjuk khusus demo disembunyikan. Untuk build uji internal tambahkan `-Demo` pada `demo.ps1`/`build_apk.ps1` (atau `--dart-define=GROWELL_DEMO=true`). Mode A (tanpa database) selalu menampilkan petunjuk demo. Tombol akun demo dan rute `/demo/…` sudah dihapus di v0.9.1 pada semua mode. Database produksi dibuat **tanpa** `--include-seed`.
 
 ### AI (NanoGPT) — opsional
 1. Salin `supabase/functions/.env.example` menjadi `supabase/functions/.env` lalu isi `NANOGPT_API_KEY` (dari https://nano-gpt.com/api). File ini diabaikan git.
@@ -253,13 +260,22 @@ Tanpa kunci, asisten tetap berjalan dengan jawaban berbasis aturan dan menampilk
 5. Pengingat harian (cloud): isi `CRON_SECRET` (string acak) di `.env`, deploy, lalu Dashboard Supabase → Integrations → **Cron** → job harian `0 0 * * *` (07.00 WIB) *HTTP request* POST ke `https://<ref>.supabase.co/functions/v1/reminders` dengan header `x-cron-secret: <CRON_SECRET>`.
 
 ### Build Android (APK)
-Butuh Android SDK + JDK 17 (`flutter doctor` baris *Android toolchain* bercentang).
+Butuh Android SDK + JDK 17 (`flutter doctor` baris *Android toolchain* bercentang). Panduan lengkap: [docs/RILIS_APK.md](docs/RILIS_APK.md).
 ```powershell
-powershell -ExecutionPolicy Bypass -File build_apk.ps1            # hasil: dist\Growell-v0.9.0.apk (versi rilis)
-powershell -ExecutionPolicy Bypass -File build_apk.ps1 -Demo      # hasil: dist\Growell-v0.9.0-demo.apk (ada tombol akun demo)
+powershell -ExecutionPolicy Bypass -File build_apk.ps1            # online, versi rilis -> dist\Growell-v<versi>.apk
+powershell -ExecutionPolicy Bypass -File build_apk.ps1 -Lokal     # tanpa internet, data contoh di HP -> ...-lokal.apk
+powershell -ExecutionPolicy Bypass -File build_apk.ps1 -Demo      # online, build uji internal -> ...-demo.apk
+# tambahkan -Kecil untuk APK khusus HP 64-bit (sekitar sepertiga ukuran)
 ```
 Nama aplikasi di HP: **Growell**, ikon dari logo Growell (`assets/icon/`). Untuk mengganti ikon: ubah `assets/logo_icon.png`, lalu `dart run tool/make_icon.dart` dan `dart run flutter_launcher_icons`.
-APK memakai database **online** (HP tidak bisa menjangkau `127.0.0.1` laptop). Tambahkan `--dart-define-from-file=firebase_config.json` untuk push notification. Build ini masih ditandatangani kunci *debug*; untuk Play Store buat *keystore* rilis sendiri.
+APK online memakai database **online** (HP tidak bisa menjangkau `127.0.0.1` laptop); `firebase_config.json` otomatis ikut bila ada. Tanda tangan memakai `android/key.properties` bila ada, selain itu kunci *debug*.
+
+### Persiapan pameran / demo
+1. Segarkan data demo online: Supabase Dashboard → SQL Editor → jalankan [`supabase/scripts/segarkan_data_demo.sql`](supabase/scripts/segarkan_data_demo.sql). Tanggal semua data akun `@demo.id` digeser ke hari ini; akun lain tidak disentuh.
+2. Buka dashboard Supabase H-2 (proyek gratis dijeda setelah 7 hari tidak dipakai).
+3. Siapkan APK online dan APK `-Lokal` (cadangan tanpa internet) di HP berbeda.
+4. Monitor booth: jalankan versi web dan atur skala dengan `?zoom=` (lihat [Tampilan di layar besar](#tampilan-di-layar-besar)).
+5. Cetak tabel [Akun demo](#akun-demo) untuk penjaga booth, karena halaman login tidak menampilkan tombol akun demo. Untuk APK online pakai kata sandi dari `supabase/.cloud-accounts.txt` (bukan `demo123`).
 
 ---
 
@@ -281,7 +297,7 @@ Password semua akun di **database lokal / Mode A**: **`demo123`**. Akun yang sam
 | Admin | `admin@demo.id` | Verifikasi STR nakes |
 
 Cara masuk:
-- Isi email dan password di halaman login. Tombol akun demo hanya ada di Mode A atau build `-Demo`.
+- Isi email dan password di halaman login. Tidak ada tombol atau tautan pintas: setiap peran harus login.
 - Untuk mencoba chat realtime, buka dua jendela Chrome: satu masuk sebagai `rani@demo.id`, satu lagi sebagai `sarah@demo.id`.
 
 Mencoba fitur akun:
@@ -383,7 +399,7 @@ supabase_local.json       URL + kunci publik Supabase lokal
 supabase_cloud.json       URL + kunci publik Supabase online (contoh: supabase_cloud.example.json)
 firebase_config.json      Konfigurasi Firebase (opsional, tidak di-commit; contoh: firebase_config.example.json)
 demo.ps1                  Skrip demo sekali jalan (Windows): lokal, -Reset, -Cloud, -Demo
-PRD.md                    Fitur yang masih simulasi & rencana menjadikannya live
+docs/                     PRD, aturan UI, panduan rilis APK; dokumen lama di docs/arsip/
 ```
 
 ---
@@ -430,9 +446,9 @@ Catatan paket gratis Supabase: database 500 MB, Storage 1 GB (± 20 video 50 MB)
 
 ## Belum termasuk
 
-Rincian dan rencananya ada di [PRD.md](PRD.md) (fase 5–6):
+Rincian dan rencananya ada di [docs/PRD.md](docs/PRD.md) (fase 5–6):
 - Panggilan suara/video konsultasi masih simulasi (perlu layanan WebRTC).
 - Reels bawaan masih konten contoh; video nakes belum punya thumbnail otomatis, komentar, dan jumlah suka dari semua pengguna.
 - Pencatatan lewat foto (makanan / tinggi-berat anak) dihapus di v0.7; semua data diinput manual.
 - Konten (artikel, aturan status, bank soal 40 soal) masih draf dan perlu ditinjau nakes.
-- Build iOS belum dicoba; APK masih ditandatangani kunci debug.
+- Build iOS belum dicoba. Kunci rilis APK bersama perlu dibuat sekali oleh tim (lihat [docs/RILIS_APK.md](docs/RILIS_APK.md)).

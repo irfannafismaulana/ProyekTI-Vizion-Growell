@@ -6,6 +6,8 @@ import 'package:growell/config.dart';
 import 'package:growell/data/seed.dart';
 import 'package:growell/models.dart';
 import 'package:growell/state/providers.dart';
+import 'package:growell/ui/legal/legal_pages.dart' show roleConsentText;
+import 'package:growell/ui/theme/tokens.dart' show GwColors;
 import 'package:growell/ui/widgets/widgets.dart' show callRoomUrl;
 
 void main() {
@@ -15,7 +17,7 @@ void main() {
     addTearDown(tester.view.reset);
     final c = ProviderContainer();
     addTearDown(c.dispose);
-    await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const GroWellApp()));
+    await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const GrowellApp()));
     await tester.pumpAndSettle();
     if (loginAs != null) {
       c.read(sessionProvider.notifier).loginAs(loginAs);
@@ -67,6 +69,18 @@ void main() {
       await tester.tap(find.text('Tidak setuju, keluar'));
       await tester.pumpAndSettle();
       expect(c.read(currentUserProvider), isNull);
+    });
+
+    testWidgets('halaman daftar: teks persetujuan terbaca di kartu putih (v0.9.1)', (tester) async {
+      final c = await pumpApp(tester);
+      c.read(routerProvider).go('/register');
+      await tester.pumpAndSettle();
+      expect(find.byType(Checkbox), findsNWidgets(2));
+      for (final box in tester.widgetList<Checkbox>(find.byType(Checkbox))) {
+        expect(box.side!.color, isNot(GwColors.surface), reason: 'kotak centang harus terlihat di kartu putih');
+      }
+      final statement = tester.widget<Text>(find.text(roleConsentText(Role.parent)));
+      expect(statement.style!.color, GwColors.textPrimary);
     });
 
     testWidgets('Kebijakan Privasi & Syarat bisa dibuka tanpa login', (tester) async {
@@ -166,7 +180,7 @@ void main() {
   group('Tidak ada sisa "khusus uji" (v0.9)', () {
     test('build standar = rilis', () {
       expect(demoBuild, isFalse);
-      expect(appVersion, '0.9.0');
+      expect(appVersion, '0.9.1');
     });
 
     test('data contoh tanpa label "Contoh" dan tanpa pemain bot di papan skor', () {

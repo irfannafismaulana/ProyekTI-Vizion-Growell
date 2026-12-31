@@ -1,8 +1,8 @@
-# Menjalankan Growell v0.9.
+# Menjalankan Growell v0.9.1.
 # Pakai: powershell -ExecutionPolicy Bypass -File demo.ps1            (Supabase lokal, data tetap)
 #        powershell -ExecutionPolicy Bypass -File demo.ps1 -Reset     (Supabase lokal, kembalikan data contoh)
 #        powershell -ExecutionPolicy Bypass -File demo.ps1 -Cloud     (Supabase online, tanpa Docker)
-#        tambahkan -Demo untuk build uji internal (tombol akun demo, login cepat). Standar = tampilan rilis.
+#        tambahkan -Demo untuk build uji internal (petunjuk khusus demo). Standar = tampilan rilis.
 param([switch]$Reset, [switch]$Cloud, [switch]$Demo)
 
 Set-Location $PSScriptRoot
@@ -20,7 +20,7 @@ if (Test-Path 'firebase_config.json') {
   $extra += '--dart-define-from-file=firebase_config.json'
   Write-Host 'Push notification: konfigurasi Firebase ditemukan.' -ForegroundColor Green
 } else {
-  Write-Host 'Push notification nonaktif (firebase_config.json belum ada - lihat PRD.md F8).' -ForegroundColor DarkGray
+  Write-Host 'Push notification nonaktif (firebase_config.json belum ada - lihat docs/PRD.md F8).' -ForegroundColor DarkGray
 }
 
 if ($Cloud) {

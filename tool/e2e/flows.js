@@ -66,7 +66,7 @@ async function closeJitsi(b, p) {
     const email = `baru${Date.now()}@demo.id`;
     await step('daftar akun baru: persetujuan wajib dicentang', reg, async () => {
       await reg.open(`${BASE}/?zoom=100#/register`);
-      await reg.waitFor(/Daftar Ke Growell/, 30000);
+      await reg.waitFor(/Daftar ke Growell/, 30000);
       await sleep(1000);
       await reg.fill(0, 'Ibu');
       await reg.fill(1, 'Uji Daftar');

@@ -44,15 +44,13 @@ bool _allowed(Role role, String path) {
   return true;
 }
 
-/// Router dibuat sekali; redirect dievaluasi ulang lewat [GroWellApp] yang
+/// Router dibuat sekali; redirect dievaluasi ulang lewat [GrowellApp] yang
 /// memanggil `router.refresh()` setiap kali pengguna aktif berubah.
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/login',
     redirect: (context, state) {
       final path = state.uri.path;
-      // PRD F4: login cepat akun demo hanya pada build demo / mode lokal.
-      if (path.startsWith('/demo/')) return ref.read(showDemoProvider) ? null : '/login';
       if (_legal.contains(path)) return null;
       final user = ref.read(currentUserProvider);
       if (user == null) return _public.contains(path) ? null : '/login';
@@ -72,11 +70,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/consent', builder: (_, _) => const ConsentPage()),
       GoRoute(path: '/privacy', builder: (_, _) => const PrivacyPage()),
       GoRoute(path: '/terms', builder: (_, _) => const TermsPage()),
-      // Login cepat untuk demo: /demo/<userId>?next=/rute
-      GoRoute(
-        path: '/demo/:userId',
-        builder: (_, s) => DemoLoginPage(userId: s.pathParameters['userId']!, next: s.uri.queryParameters['next'] ?? '/app'),
-      ),
       GoRoute(
         path: '/app',
         builder: (_, s) => HomeShell(initialTab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0),
@@ -117,8 +110,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-class GroWellApp extends ConsumerWidget {
-  const GroWellApp({super.key});
+class GrowellApp extends ConsumerWidget {
+  const GrowellApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

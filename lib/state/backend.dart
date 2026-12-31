@@ -69,22 +69,6 @@ String ymd(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toStri
 double _num(Object? v) => (v as num).toDouble();
 DateTime _ts(Object? v) => DateTime.parse(v as String).toLocal();
 
-/// Email akun demo untuk rute `/demo/<userId>` pada mode database.
-const demoEmails = {
-  'u_rani': 'rani@demo.id',
-  'u_fitri': 'fitri@demo.id',
-  'u_wulan': 'wulan@demo.id',
-  'u_dina': 'dina@demo.id',
-  'u_irfan': 'irfan@demo.id',
-  'u_siti': 'siti@demo.id',
-  'u_budi': 'budi@demo.id',
-  'u_sarah': 'sarah@demo.id',
-  'u_rina': 'rina@demo.id',
-  'u_candra': 'candra@demo.id',
-  'u_dewi': 'dewi@demo.id',
-  'u_admin': 'admin@demo.id',
-};
-
 /// Akses ke Supabase (PostgreSQL + Auth + Realtime). Semua query disaring RLS di server.
 class SupabaseBackend {
   SupabaseBackend(this.client, {required this.url, this.key = ''});

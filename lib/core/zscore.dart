@@ -5,7 +5,7 @@ import '../data/who_lms.dart';
 /// Jenis kelamin anak, dipakai untuk memilih tabel WHO.
 enum Sex { male, female }
 
-/// Indikator antropometri yang dipakai GroWell (ER-1.1).
+/// Indikator antropometri yang dipakai Growell (ER-1.1).
 enum Indicator {
   /// Tinggi/panjang badan menurut umur (dasar penentuan stunting).
   heightForAge,

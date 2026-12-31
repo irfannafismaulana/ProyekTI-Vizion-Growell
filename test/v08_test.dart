@@ -24,7 +24,7 @@ void main() {
     addTearDown(tester.view.reset);
     final c = ProviderContainer();
     addTearDown(c.dispose);
-    await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const GroWellApp()));
+    await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const GrowellApp()));
     await tester.pumpAndSettle();
     if (loginAs != null) {
       c.read(sessionProvider.notifier).loginAs(loginAs);
@@ -194,7 +194,7 @@ void main() {
       expect(find.text('Data anak'), findsOneWidget);
       expect(find.text('Ganti kata sandi'), findsOneWidget);
       expect(find.text('Pengingat jadwal'), findsOneWidget);
-      expect(find.text('Growell versi 0.9.0'), findsOneWidget);
+      expect(find.text('Growell versi 0.9.1'), findsOneWidget);
       expect(find.textContaining('prototype'), findsNothing);
 
       await tester.tap(find.text('Ganti kata sandi'));

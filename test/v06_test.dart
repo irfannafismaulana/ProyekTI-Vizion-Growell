@@ -21,7 +21,7 @@ void main() {
     addTearDown(tester.view.reset);
     final c = ProviderContainer();
     addTearDown(c.dispose);
-    await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const GroWellApp()));
+    await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const GrowellApp()));
     await tester.pumpAndSettle();
     if (loginAs != null) {
       c.read(sessionProvider.notifier).loginAs(loginAs);
@@ -99,9 +99,11 @@ void main() {
       expect(c.read(showDemoProvider), isTrue);
     });
 
-    testWidgets('halaman masuk menampilkan akun demo pada build demo', (tester) async {
+    testWidgets('halaman masuk tidak punya jalan pintas akun demo', (tester) async {
       await pumpApp(tester);
-      expect(find.text('Akun demo (prototype – data contoh):'), findsOneWidget);
+      expect(find.text('Masuk ke Growell'), findsOneWidget);
+      expect(find.text('Coba dengan akun demo'), findsNothing);
+      expect(find.byType(ActionChip), findsNothing);
     });
   });
 

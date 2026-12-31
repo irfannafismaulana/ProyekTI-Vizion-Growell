@@ -24,18 +24,19 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const ProviderScope(child: GroWellApp()));
+    await tester.pumpWidget(const ProviderScope(child: GrowellApp()));
     await tester.pumpAndSettle();
 
     final button = tester.getRect(find.text('Masuk').last);
-    final panelTitle = tester.getRect(find.text('Masuk Ke Growell'));
+    final panelTitle = tester.getRect(find.text('Masuk ke Growell'));
     expect(panelTitle.center.dx, closeTo(600, 2), reason: 'tetap di tengah layar');
     expect(tester.getRect(find.byType(DisplayFrame)).width, 1200);
     expect(button.height, greaterThan(30), reason: 'teks diperbesar ±2,7×');
 
-    await tester.ensureVisible(find.text('Remaja'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Remaja'));
+    await tester.enterText(find.byType(TextField).at(0), 'dina@demo.id');
+    await tester.enterText(find.byType(TextField).at(1), 'demo123');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Masuk'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
     await tester.pumpAndSettle();
     expect(find.text('Halo, Dina 👋'), findsOneWidget);
   });
